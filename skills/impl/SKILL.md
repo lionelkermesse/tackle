@@ -81,23 +81,44 @@ Plan: <filled in by the context plan below>
 
 ## Phase 3 — Apply
 
-**One step, every mode:**
+Run the one subsection the Phase 2 plan chose: **3a**, **3b** or **3c**. All three apply steps with the same two procedures, defined once here.
+
+**Step procedure** (used by 3a, 3c, and by every 3b worker):
 1. Read only that step (offset/limit). Read the `Why:` — it often holds the gotcha.
 2. For each `What:` block: locate the anchor in the source (`grep -n` the "before" lines), read ~40 lines around it, apply the edit. If the "before" text is not found, check whether the change is already there (`deviation: already applied`), else mark the step `BLOCKED: before-text not found at <path>`.
 3. Brand-new file → create it with the full body from the guide.
 4. Tick it right away: `- [x] L150 Step 1: … — done: <≤6 words>` (or `— BLOCKED: <reason>`, `— deviation: <what>`).
 
-**Build lines:** run the command with the log rule from `context-budget.md` §4. Exit 0 → tick. Errors → fix from the matching lines only, at most 3 attempts, then `BLOCKED` with the first error line.
+**Build-line procedure:** run the command with the log rule from `context-budget.md` §4. Exit 0 → tick. Errors → fix from the matching lines only, at most 3 attempts, then `BLOCKED` with the first error line.
 
-**Inline mode:** loop the steps in order.
+### 3a — Inline (the whole job fits in your window)
 
-**Delegate mode — you are the orchestrator:** you never read guide bodies or source, never edit. For each batch, spawn one subagent with this self-contained brief, wait for it, then re-read only the `- [ ]` lines of the checkpoint:
+Loop the unticked lines of `progress.md` in order: a step line → Step procedure; a build line → Build-line procedure. Then go to Phase 4.
 
-> You apply part of an implementation guide. Folder: `<abs folder>`. Guide: `implementation-guide.md`. Checkpoint: `progress.md`. Your lines: `<first L…>` to `<last L…>` (and the build line if listed). Rules: the "One step" procedure and the build-line rule of `<abs path to this SKILL.md>` Phase 3, plus §4 of `<abs path to context-budget.md>`. Tick each line in `progress.md` the moment it is done. No git add/commit/branch switch. Return at most 5 lines: done / blocked / deviations.
+### 3b — Delegate (orchestrator + workers)
 
-Re-spawn on what is left if a worker stops early; two spawns without a new tick → mark that line `BLOCKED: no progress`.
+**You are the orchestrator.** Your context must stay small for the whole run, so:
+- you never read guide bodies or source files, and never edit;
+- you only read the `- [ ]` lines of `progress.md` and the workers' short replies.
 
-**Checkpointed-inline mode:** inline loop; at ~70% of `W` stop with: *"Progress saved in `progress.md`. Compact or reset the context, then re-run `/tackle:impl <arg>`."*
+**Loop**, one batch at a time, in guide order (batches come from the Phase 2 plan):
+1. Spawn one subagent with the worker brief below, filled in for this batch.
+2. Wait for it to finish. Batches run one after another, never in parallel: they edit the same tree and builds depend on earlier steps.
+3. Re-read only the `- [ ]` lines of `progress.md`.
+   - Batch fully ticked → next batch.
+   - Lines of the batch still unticked (the worker ran out of context or crashed — its ticks are safe) → spawn a new worker on what is left.
+   - Two spawns in a row with no new tick → mark that line `BLOCKED: no progress` and move on.
+4. No batch left → Phase 4.
+
+**Worker brief** (self-contained — the worker knows nothing else):
+
+> You apply part of an implementation guide. Folder: `<abs folder>`. Guide: `implementation-guide.md`. Checkpoint: `progress.md`. Your lines: `<first L…>` to `<last L…>` (and the build line if listed). Rules: the Step procedure and the Build-line procedure of `<abs path to this SKILL.md>` Phase 3, plus §4 of `<abs path to context-budget.md>`. Tick each line in `progress.md` the moment it is done. No git add/commit/branch switch. Return at most 5 lines: done / blocked / deviations.
+
+**The worker's job:** read the Step and Build-line procedures named in its brief, apply its lines in order, tick each one, and return the short summary. It does not plan, does not touch lines outside its range, and does not report file contents.
+
+### 3c — Checkpointed inline (too big, and no subagents available)
+
+Same loop as 3a, watching your context: at ~70% of `W` stop with: *"Progress saved in `progress.md`. Compact or reset the context, then re-run `/tackle:impl <arg>`."* The re-run resumes at the first unticked line.
 
 ## Phase 4 — Verify and report
 
