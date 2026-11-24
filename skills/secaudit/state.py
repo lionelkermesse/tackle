@@ -18,8 +18,8 @@ Checks live in each finding file, section "## Checks", inside a fenced block, on
   absent  | <glob relative to repo> | <python regex>     fixed when NO matching file contains the regex (glob matching nothing = ERROR)
   present | <glob relative to repo> | <python regex>     fixed when AT LEAST ONE matching file contains it
   cmd     | <expected exit code>    | <shell command>   fixed when the command (run in the repo) exits with that code
-  probe   | <METHOD> <path>         | <none|garbage|expired|other_realm> | <allowed codes, e.g. 401,403>
-            needs SECAUDIT_BASE_URL (localhost) and, for expired/other_realm, EXPIRED_TOKEN / OTHER_REALM_TOKEN
+  probe   | <METHOD> <path>         | <none|garbage|expired|other_issuer> | <allowed codes, e.g. 401,403>
+            needs SECAUDIT_BASE_URL (localhost) and, for expired/other_issuer, EXPIRED_TOKEN / OTHER_ISSUER_TOKEN
 --baseline (before delivery): every check must be NOT fixed on today's code, which proves it detects the flaw.
 """
 import csv, datetime, fcntl, glob, gzip, os, re, shutil, subprocess, sys
@@ -430,8 +430,9 @@ def run_check(repo, parts, logdir, tag):
         return 'SKIPPED', f'non-local host {host} refused'
     method, path = parts[1].split(None, 1)
     token = {'none': None, 'garbage': 'not.a.jwt', 'expired': os.environ.get('EXPIRED_TOKEN'),
-             'other_realm': os.environ.get('OTHER_REALM_TOKEN')}.get(parts[2], '')
-    if token == '' or (parts[2] in ('expired', 'other_realm') and not token):
+             'other_issuer': os.environ.get('OTHER_ISSUER_TOKEN') or os.environ.get('OTHER_REALM_TOKEN'),
+             'other_realm': os.environ.get('OTHER_ISSUER_TOKEN') or os.environ.get('OTHER_REALM_TOKEN')}.get(parts[2], '')  # other_realm: old name
+    if token == '' or (parts[2] in ('expired', 'other_issuer', 'other_realm') and not token):
         return 'SKIPPED', f'no token for variant {parts[2]}'
     cmd = ['curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', '--max-time', '10', '-X', method]
     if token:
@@ -588,12 +589,12 @@ OUTPUT  (<ticket-dir>/<ticket>[-vN]/)
 ENVIRONMENT
   TICKET_DIR, SECAUDIT_WORKDIR, SECAUDIT_GIT_HOST     defaults described above
   SECAUDIT_BASE_URL                                   app URL used by probe checks during --verify
-  VALID_TOKEN, EXPIRED_TOKEN, OTHER_REALM_TOKEN       optional tokens for --live probing
+  VALID_TOKEN, EXPIRED_TOKEN, OTHER_ISSUER_TOKEN      optional tokens for --live probing
 
 EXAMPLES
   /tackle:secaudit                                           current repo, current checkout
   /tackle:secaudit --branch=dev4                             current repo, branch dev4 (in a worktree)
-  /tackle:secaudit group/app -b main --ticket=PROJ-1234 clone + audit branch valid, output in PROJ-1234/
+  /tackle:secaudit group/app -b main --ticket=PROJ-1234 clone + audit branch main, output in PROJ-1234/
   /tackle:secaudit --lang=en,fr                              same audit, deliverables in English and French
   /tackle:secaudit https://host/group/app.git --tests=security --scope=app-service
   /tackle:secaudit --live                                    audit + live token probes on a locally started stack
@@ -725,6 +726,12 @@ def cmd_start(*argv):
         print(f'== MODE: RESUME\nOUT={last[1]}')
         if diff:
             print(f'!! flags differ from the stored audit ({", ".join(diff)}): ask the user: resume with stored flags, or --restart')
+        ids_now = re.findall(r'^\| ([A-Z]{2}-\d+) \|', open(os.path.join(os.path.dirname(os.path.realpath(__file__)), 'checklist.md')).read(), re.M)
+        ids_then = [r['id'] for r in read_cov(last[1])]
+        if set(ids_now) != set(ids_then):
+            new, gone = sorted(set(ids_now) - set(ids_then)), sorted(set(ids_then) - set(ids_now))
+            print(f'!! the control checklist changed since this audit started ({len(new)} new, {len(gone)} retired controls): '
+                  'resuming would mix two checklists. Ask the user to re-run with --restart (recommended).')
         cmd_status(last[1])
         print('NEXT: read state/surface.md, re-check out the pinned sha, continue at NEXT PHASE above')
         return

@@ -1,6 +1,6 @@
 ---
 name: tackle-secaudit
-description: Use when asked to audit an application or git repository for security flaws (Keycloak/OIDC configuration, endpoints reachable without a token, expired or leaked tokens, missing @PreAuthorize / hasPermission, IDOR, missing security integration tests or ArchUnit tests, secrets, injection, CORS/CSRF, actuator exposure), when given a git URL or project path and a branch to clone and security-test, when resuming an interrupted security audit, when re-checking whether reported security findings have been fixed, or on /tackle:secaudit.
+description: Use when asked to audit an application or git repository of any stack (Java/Kotlin Spring, Quarkus, Node/Express/NestJS/Next.js, Python Django/Flask/FastAPI, .NET, Go, Rails, PHP; React/Angular/Vue/Svelte frontends) for security flaws against OWASP Top 10, OWASP API Security Top 10, ASVS and CWE — identity provider / OAuth / OIDC configuration, endpoints reachable without authentication, token validation, leaked tokens and secrets, missing authorization and IDOR, injection, XSS, CORS/CSRF, headers, cryptography, dependencies, exposed management endpoints, missing security or architecture tests — when given a git URL or project path and a branch to clone and security-test, when resuming an interrupted security audit, when re-checking whether reported security findings have been fixed, or on /tackle:secaudit.
 ---
 
 # /tackle:secaudit — Security audit of a repository, with a fix guide
@@ -19,12 +19,12 @@ This skill is tool-agnostic: it only needs a shell, `git`, `python3`, file read/
 
 | File | What | When |
 |---|---|---|
-| [checklist.md](checklist.md) | Every control, by ID (`KC-`, `TK-`, `AN-`, `AZ-`, `IN-`, `FE-`, `HD-`, `SC-`, `MQ-`, `DP-`, `LG-`, `TS-`, `AR-`), how to check it, what counts as a finding, default severity | Phase 5 (all of it) |
-| [fix-templates.md](fix-templates.md) | Spring Security / Keycloak / ArchUnit / IT templates (`T1`…`T13`) | Phase 6 |
+| [checklist.md](checklist.md) | Every control, by ID (`IP-`, `TK-`, `AN-`, `AC-`, `AZ-`, `IN-`, `FE-`, `HD-`, `CR-`, `SC-`, `MQ-`, `DP-`, `LG-`, `TS-`, `AR-`), how to check it per stack, what counts as a finding, default severity, OWASP / CWE references; ends with the **Stack guide** (where each concept lives in each framework) | Phase 3 (Stack guide) and Phase 5 (all of it) |
+| [fix-templates.md](fix-templates.md) | Fix and test templates `T1`…`T16`, each with variants per stack (Spring, Node/NestJS, Python, .NET, Go, frontends, identity providers) | Phase 6 |
 | `state.py` | Durable audit state: init, status, verdicts, findings, journal, consistency gate, **fix verification (`verify`) and checklist** | **Every phase** |
 | `jwt_scan.py` | JWTs in working tree + full git history, with `exp` → VALID / EXPIRED / NO-EXP | Phase 5 (TK-09) |
 | `GUIDE.md` | Human documentation printed by `--doc` (no need to read it during an audit) | `--doc` only |
-| `probe.sh` | Every endpoint with no / garbage / `alg:none` / tampered / expired / other-realm tokens | Phase 7 (`--live` only) |
+| `probe.sh` | Every endpoint with no / garbage / `alg:none` / tampered / expired / other-issuer tokens | Phase 7 (`--live` only) |
 
 ---
 
@@ -44,7 +44,7 @@ An audit is long. Your working context **will** be truncated, summarised or lost
 | `findings/SEC-NNN.md` | one file per finding (working copy, flat): header (`severity`, `controls`, `confidence`, `status`) + sections | `state.py finding` creates it; **you fill the sections and edit the header fields** |
 | `inventory.tsv` | one row per entry point | you, **one line per `>>` append** |
 | `inventory.done` | source files fully inventoried (one path per line) | you, `>>` append after each file |
-| `surface.md` | durable Phase 3 facts (modules, realms, identity flow, custom security classes) | you, append as you learn |
+| `surface.md` | durable Phase 3 facts (stacks, modules, identity providers / issuers / tenants, identity flow, custom security code) | you, append as you learn |
 | `baseline.tsv` | every check run on the vulnerable code — each must be `OPEN` | `state.py verify --baseline` |
 | `checks.tsv` / `checks-history.tsv` | latest / all fix-verification results | `state.py verify` |
 
@@ -104,7 +104,7 @@ Strip every `--flag` **first**, then read the positional token.
 1. **Never edit the audited source.** Write only into `<out>`. Endpoint lists, probe output, test logs → `<out>/evidence/`.
    **Keep the deliverable light:** no plain file in `<out>` above 1 MB. Runtime logs of services you start (Phase 7) go to the temp dir `${TMPDIR:-/tmp}/tackle:secaudit-<out-folder-name>/` — throwaway, **never** in `<out>` or any permanent folder; quote only the relevant lines in a finding. Tool outputs that can be huge (`yarn audit --json`, dependency reports) → save a summary (`--summary`, counts, the HIGH/CRITICAL entries) instead of the raw dump. `state.py compact` enforces it before the gate.
 2. **Read-only on every remote.** Allowed: `git clone`, `git fetch`, `git worktree add`, `git checkout` **inside a clone or worktree this skill created**. Never commit, push, open MRs/issues, comment on GitLab/ClickUp, or change any remote setting. In the user's own checkout: no checkout, no stash, no reset.
-3. **Never probe anything but localhost** unless the user gave written authorization for that exact host in this session (then `SECAUDIT_ALLOW_REMOTE=1`). Never valid/prod. No brute force, no DoS, no data-destroying requests.
+3. **Never probe anything but localhost** unless the user gave written authorization for that exact host in this session (then `SECAUDIT_ALLOW_REMOTE=1`). Never staging or production. No brute force, no DoS, no data-destroying requests.
 4. **Never write a secret in full** — not in messages, state, or report. Mask as `abcd…(len 64)`. JWTs: location + fingerprint + claims only (`jwt_scan.py` output).
 5. **Evidence from this run** for every claim: `path/File.ext:line` re-read from disk, a fenced excerpt, a test log, or a probe result. A result you did not execute may not appear as a result.
 6. **Exhaustive, not sampled.** Every checklist ID gets a verdict; every entry point gets an inventory row.
@@ -116,7 +116,7 @@ Strip every `--flag` **first**, then read the positional token.
 
 ## ⛔ FIX-CODE MANDATE — the #1 failure mode
 
-A finding that says *"add hasPermission to the endpoint"* is **rejected**. Every finding file, before it may be marked `status: final`, contains:
+A finding that says *"add an object-level check to the endpoint"* is **rejected**. Every finding file, before it may be marked `status: final`, contains:
 
 - **Where** — `path/File.ext:line`.
 - **Evidence** — fenced excerpt of the current code/config.
@@ -128,37 +128,38 @@ A finding that says *"add hasPermission to the endpoint"* is **rejected**. Every
 - **Checks** — the executable acceptance criteria (format below). At least one check per finding; prefer one `absent` (the flaw's signature is gone) **and** one `present` or `cmd` (the fix / its regression test is there and passes). Each check must be **OPEN on today's code** — proven by the baseline run in Phase 10.
 - Header field **`title_fr`** — *only when French was requested (`--lang=en,fr`)*: the French title.
 
-✅ shape (this is the body of `findings/SEC-003.md` under its header):
+✅ shape (this is the body of `findings/SEC-003.md` under its header; the example is a Spring service — use the audited stack's own language, framework and test idiom):
 ~~~
 ## Where
-`app-service/src/main/java/.../FundRpcListener.java:58`
+`orders-service/src/main/java/.../OrderController.java:58`
 
 ## Evidence
 ```java
-@PreAuthorize("hasRole('publicUser')")
-public FundDto getFund(String fundUid) {
+@PreAuthorize("hasRole('customer')")
+@GetMapping("/orders/{id}")
+public OrderDto get(@PathVariable UUID id) {
 ```
 
 ## Attack
-User of company A sends `GET /app/app-api/api/v1/funds/{uid}` with the uid of company B's fund → 200 with B's data. Only the role is checked; nothing ties `fundUid` to the caller.
+A customer of tenant A sends `GET /api/orders/{id}` with the id of an order of tenant B → 200 with B's order. Only the role is checked; nothing ties the order to the caller.
 
 ## Fix — Why
-The identifier comes from the caller, so the check must bind object to caller; `PermissionEvaluatorImpl` already handles type `Fund`.
+The identifier comes from the caller, so the check must bind the object to the caller; the existing `PermissionEvaluator` already handles type `Order`.
 
 ## Fix — What
-`app-service/src/main/java/.../FundRpcListener.java:58`
+`orders-service/src/main/java/.../OrderController.java:58`
 
 Before:
 ```java
-@PreAuthorize("hasRole('publicUser')")
+@PreAuthorize("hasRole('customer')")
 ```
 After:
 ```java
-@PreAuthorize("hasRole('publicUser') and hasPermission(#fundUid, 'Fund', 'read')")
+@PreAuthorize("hasRole('customer') and hasPermission(#id, 'Order', 'read')")
 ```
 
 ## Test
-`app-service/src/test/java/.../FundRpcListenerSecurityIT.java`
+`orders-service/src/test/java/.../OrderControllerSecurityIT.java`
 ```java
 // complete test class / method here
 ```
@@ -168,10 +169,10 @@ After:
 
 ## Checks
 ```
-absent  | app-service/src/main/java/**/FundRpcListener.java | @PreAuthorize\("hasRole\('publicUser'\)"\)\s*\n\s*public FundDto getFund
-present | app-service/src/main/java/**/FundRpcListener.java | hasPermission\(#fundUid, 'Fund', 'read'\)
-cmd     | 0 | cd app-service && ./mvnw -q -Dit.test=FundRpcListenerSecurityIT verify
-probe   | GET /app/app-api/api/v1/funds/F-OF-COMPANY-B | none | 401,403
+absent  | orders-service/src/main/java/**/OrderController.java | @PreAuthorize\("hasRole\('customer'\)"\)\s*\n\s*@GetMapping\("/orders/\{id\}"\)
+present | orders-service/src/main/java/**/OrderController.java | hasPermission\(#id, 'Order', 'read'\)
+cmd     | 0 | cd orders-service && ./mvnw -q -Dit.test=OrderControllerSecurityIT verify
+probe   | GET /api/orders/ORDER-OF-TENANT-B | none | 401,403
 ```
 ~~~
 
@@ -182,9 +183,9 @@ probe   | GET /app/app-api/api/v1/funds/F-OF-COMPANY-B | none | 401,403
 | `absent` | glob (relative to repo) · Python regex | no matching file contains the regex; a glob matching **no file is an ERROR**, never "fixed" |
 | `present` | glob · regex | at least one matching file contains it |
 | `cmd` | expected exit code · shell command (run in the repo root) | the command exits with that code — use it for the regression test of the **Test** section |
-| `probe` | `METHOD /path` · `none`\|`garbage`\|`expired`\|`other_realm` · allowed codes | the local endpoint answers one of the codes (needs `SECAUDIT_BASE_URL`; skipped otherwise) |
+| `probe` | `METHOD /path` · `none`\|`garbage`\|`expired`\|`other_issuer` · allowed codes | the local endpoint answers one of the codes (needs `SECAUDIT_BASE_URL`; skipped otherwise) |
 
-Regexes must target the **vulnerable construct precisely** (not a whole file, not a word that also appears in the fix). Config findings use `absent`/`present` on the config file; Keycloak-only fixes use `cmd` with a read-only `kcadm.sh get …` piped to `grep`.
+Regexes must target the **vulnerable construct precisely** (not a whole file, not a word that also appears in the fix). Config findings use `absent`/`present` on the config file; Identity-provider-only fixes use `cmd` with a read-only admin CLI call piped to `grep` (`kcadm.sh get …`, `auth0 apps show …`, `az ad app show …` — see T13).
 
 ---
 
@@ -201,7 +202,7 @@ The script does the whole of Phase 1 deterministically — you do not parse argu
 - prints `== RESOLVED PARAMETERS` (every value, each marked `(default)`, `(from $VAR)` or given) — show this block to the user;
 - picks the mode and prints `OUT=<folder>` and a `NEXT:` line:
   - **`MODE: NEW AUDIT`** — state initialised in `OUT`, Phase 1 recorded done → go to Phase 2. (A previous `DONE` round is recorded as `previous=` for §11 Delta.)
-  - **`MODE: RESUME`** — an unfinished audit exists; the `state.py status` output follows → read `OUT/state/surface.md`, re-check out the pinned sha, continue at its **NEXT PHASE**. A `!! flags differ` line → ask the user: resume with the stored flags, or re-run with `--restart`.
+  - **`MODE: RESUME`** — an unfinished audit exists; the `state.py status` output follows → read `OUT/state/surface.md`, re-check out the pinned sha, continue at its **NEXT PHASE**. A `!! flags differ` line → ask the user: resume with the stored flags, or re-run with `--restart`. A `!! the control checklist changed` line (the audit was started with an older checklist) → do not resume; ask the user to re-run with `--restart`.
   - **`MODE: VERIFY`** — go to *Verify mode* with `OUT`.
 - with `--doc`: prints the full documentation (phases, safety rules, all controls, findings, checks, verification, resume, outputs) and exits 0 → **show that output to the user verbatim and stop**;
 - with `-h` / `--help`: prints the full option reference and exits 0 → **show that output to the user verbatim and stop** (no audit);
@@ -231,12 +232,12 @@ Then: `state.py set <out> sha=<full-sha> code=<clone|worktree|in-place> repo=<ab
 
 Append each fact to `state/surface.md` **as you learn it** (memory rule 1):
 
-1. **Modules & build tools** — every dir with `pom.xml` / `build.gradle*` / `package.json` / `pyproject.toml` / `go.mod` / `*.csproj` (skip `node_modules/`, `target/`, `build/`); apply `--scope`.
-2. **Per module:** framework + versions, role (API, SPA host, worker, library), how it builds and tests (wrapper or not).
-3. **Identity model:** IdP, realms, clients, which module trusts which issuer, how identity travels between modules (bearer, forwarded JWT, message header, gateway header) — as a short text diagram.
-4. **Entry-point types:** REST controllers, message listeners, RPC bridges, WebSocket, file upload/download, schedulers reading external input.
-5. **Infrastructure files:** realm exports / Keycloak playbooks, docker-compose, Dockerfiles, reverse-proxy config, Helm/K8s, CI pipelines, vaults.
-6. **Custom security code** (aspects, predicates, permission evaluators, run-as helpers) — path list; read line by line in Phase 5.
+1. **Modules & build tools** — every dir with `pom.xml` / `build.gradle*` / `package.json` / `pyproject.toml` / `requirements*.txt` / `go.mod` / `*.csproj` / `*.sln` / `Gemfile` / `composer.json` (skip `node_modules/`, `target/`, `build/`, `dist/`, `vendor/`, `bin/`, `obj/`); apply `--scope`.
+2. **Per module:** language, framework + versions, role (API, frontend, SPA host, worker, library), how it builds and tests (wrapper or not), and the **Stack guide** row of `checklist.md` that applies — read that row now and note in `surface.md` where this module keeps its routes, authentication setup, authorization primitive, token validation and test client.
+3. **Identity model:** identity provider(s) or in-app login, issuers / realms / tenants, clients, which module trusts which issuer, how identity travels between modules (bearer, forwarded JWT, session cookie, message header, gateway header) — as a short text diagram.
+4. **Entry-point types:** HTTP routes / controllers, GraphQL resolvers, server actions, message consumers, RPC / gRPC, WebSocket, webhooks, file upload/download, jobs reading external input.
+5. **Infrastructure files:** identity-provider configuration (exports, Terraform/Ansible/Pulumi), docker-compose, Dockerfiles, reverse-proxy / gateway config, Helm / Kubernetes, IaC, CI pipelines, encrypted secret stores.
+6. **Custom security code** (auth middleware, guards, filters, aspects, permission evaluators / policies, tenant filters, run-as helpers) — path list; read line by line in Phase 5.
 7. Repo conventions files (`README*`, `CONTRIBUTING*`, `SECURITY*`, `AGENTS.md` or similar) for build/run instructions and local credentials.
 8. **Context plan.** Read `context-budget.md`. `W` = `context` from `meta.env` (set by `--context`) or measured per its §1. Estimate each heavy phase with these unit costs (1 token ≈ 4 bytes):
 
@@ -255,12 +256,13 @@ Append each fact to `state/surface.md` **as you learn it** (memory rule 1):
 
 **Why:** a security test that exists but does not run (disabled, excluded, security switched off in the test profile) protects nothing. TS/AR verdicts come from what actually executed.
 
-1. **Inventory security & architecture tests** (static): `spring-security-test` usage (`jwt()`, `@WithMockUser`, `isUnauthorized()`, `isForbidden()`, `AccessDeniedException`), `@AnalyzeClasses` / `ArchRule`, Cypress/Playwright auth specs → list them in `surface.md` under `## Security tests`.
-2. **Per module**, log the command first (memory rule 4), then run with a generous timeout, output to `<out>/evidence/tests-<module>.log`:
-   - Maven: `./mvnw -B verify` if a wrapper exists, else `mvn -B verify` (ITs with Testcontainers need Docker: check `docker info` first).
-   - Gradle `./gradlew check` · Node `yarn install --frozen-lockfile && CI=true yarn test --watchAll=false` (or `npm ci && npm test`) · Python `pytest` · Go `go test ./...`.
+1. **Inventory security & architecture tests** (static), with the idioms of the module's stack (Stack guide): tests that call endpoints without / with identities and assert 401/403 (`spring-security-test` `jwt()` / `@WithMockUser`, Supertest, DRF `APIClient.force_authenticate`, FastAPI `TestClient`, `WebApplicationFactory`, `httptest`, request specs, Laravel `actingAs`), policy / guard unit tests, architecture rules (ArchUnit, ArchUnitTS, dependency-cruiser, import-linter, NetArchTest, Semgrep), Cypress / Playwright auth specs → list them in `surface.md` under `## Security tests`.
+2. **Per module**, log the command first (memory rule 4), then run with a generous timeout, output to `<out>/evidence/tests-<module>.log`. Use the command the repo documents; otherwise:
+   - Maven `./mvnw -B verify` (wrapper) or `mvn -B verify` · Gradle `./gradlew check` (integration tests with Testcontainers need Docker: check `docker info` first).
+   - Node `npm ci && npm test` · `yarn install --frozen-lockfile && CI=true yarn test` · `pnpm install --frozen-lockfile && pnpm test` (Angular: `ng test --watch=false`; Jest/Vitest: `--watchAll=false` / `--run`).
+   - Python `pytest` (Django: `python manage.py test` when there is no pytest config) · .NET `dotnet test` · Go `go test ./...` · Ruby `bundle exec rspec` / `bin/rails test` · PHP `vendor/bin/phpunit` / `php artisan test`.
    - `--tests=security`: only the files from step 1.
-3. After each module: `state.py log 4-tests "done <module>: <pass>/<fail>/<skip>, security tests executed: <list or none>"` — counts from `target/surefire-reports`, `target/failsafe-reports`, jest output.
+3. After each module: `state.py log 4-tests "done <module>: <pass>/<fail>/<skip>, security tests executed: <list or none>"` — counts from the runner's report (JUnit XML in `target/*-reports` / `build/test-results`, Jest/Vitest summary, pytest summary, `dotnet test` / `go test` output).
 4. Cannot run (no network to the artifact repo, no Docker, compile error) → `state.py log 4-tests "NOT RUN <module>: <exact reason>"`. No retry loops, no invented counts.
 5. **Split across workers** when the Phase 3 plan says so: one worker per module, **one after another** (test suites compete for Docker, ports and the build cache). Each worker receives `<out>`, `<skill-dir>`, the module path, its exact test command, steps 2–4 above and memory rule 4, and returns one line: `<module>: <pass>/<fail>/<skip>, security tests executed: <list or none>` (or the `NOT RUN` reason). You write that line to the journal. Modules already carrying a `done <module>` journal line are skipped.
 
@@ -276,7 +278,7 @@ Read [checklist.md](checklist.md) now, whole (re-read it after any resume — it
    - flaw → `python3 <skill-dir>/state.py finding <out> <SEVERITY> <ID[,ID]> <title>` **immediately**; fill at least **Where** and **Evidence** in the created file right away (the rest in Phase 6). This also marks the IDs `FAIL`.
    - no flaw → `state.py verdict <out> <ID> PASS "<file:line or command — one line>"`; not applicable → `N/A "<why>"`; cannot check → `NOT_CHECKED "<why>"`.
    - TK-09: `python3 <skill-dir>/jwt_scan.py <repo> > <out>/evidence/jwt-scan.tsv`.
-4. **Parallel workers** when the Phase 3 plan says the phase does not fit in one pass (and your tool offers workers): split by family groups (`KC+TK+AN`, `AZ`, `IN+FE+HD`, `SC+MQ+DP+LG+TS+AR`). A group too big for one worker's budget is split further: `AZ` by module or by batches of entry-point files, the others by family. Each worker receives `<out>`, `<skill-dir>`, `<repo>`, its families (and files), and the six memory rules; it reads **only its families' sections** of `checklist.md`, **writes directly through `state.py`** (it is locked for concurrent writers) and `>>` appends, and returns only a one-line count — the state folder carries the content. After all workers return, run `state.py status`: any ID still `PENDING` goes to a new worker (or to you, if it fits); two rounds without progress on an ID → `NOT_CHECKED "worker made no progress"`.
+4. **Parallel workers** when the Phase 3 plan says the phase does not fit in one pass (and your tool offers workers): split by family groups (`IP+TK+AN+AC`, `AZ`, `IN+FE+HD+CR`, `SC+MQ+DP+LG+TS+AR`). A group too big for one worker's budget is split further: `AZ` by module or by batches of entry-point files, the others by family. Each worker receives `<out>`, `<skill-dir>`, `<repo>`, its families (and files), and the six memory rules; it reads **only its families' sections** of `checklist.md`, **writes directly through `state.py`** (it is locked for concurrent writers) and `>>` appends, and returns only a one-line count — the state folder carries the content. After all workers return, run `state.py status`: any ID still `PENDING` goes to a new worker (or to you, if it fits); two rounds without progress on an ID → `NOT_CHECKED "worker made no progress"`.
 5. Anything the checklist does not name → `state.py finding` with control `<FAMILY>-other`. The checklist is a floor, not a ceiling.
 6. Loop until `state.py status` shows `PENDING=0`. Then `state.py log 5-controls done`.
 
@@ -284,7 +286,7 @@ Read [checklist.md](checklist.md) now, whole (re-read it after any resume — it
 
 For each finding with `status: draft` (from `state.py status`): re-read the cited lines from disk, fill every mandate section, using [fix-templates.md](fix-templates.md) adapted to the repo's names, versions and test idioms (mirror an existing test class of the same module). Then write its **`## Checks`** block and its `title_fr`, and set `status: final` in the file header. One finding at a time — finish and save it before starting the next.
 
-**Guard rails:** if AR-01 or TS-02 failed, their finding's fix must contain the full ArchUnit class (T7) and the endpoint-enumeration IT (T8) per module, adapted to its packages and roles.
+**Guard rails:** if AR-01 or TS-02 failed, their finding's fix must contain the full architecture guard rule (T7) and the endpoint-enumeration test (T8) per module, in the module's own stack, adapted to its packages, routes and roles.
 
 **Context plan** (re-estimate now from the draft count, Phase 3 step 8): too big for one pass → batches of draft findings, one worker per batch (parallel is fine — each finding is its own file). Each worker receives `<out>`, `<skill-dir>`, `<repo>`, its `SEC-NNN` ids, this phase's instructions, the FIX-CODE MANDATE section of this file, and memory rules 1–3; it finishes one finding at a time and returns one line (`done: SEC-…, left draft: SEC-…`). Afterwards `state.py status`: findings still `draft` go to a new worker.
 
@@ -294,9 +296,9 @@ For each finding with `status: draft` (from `state.py status`): re-read the cite
 
 1. **Local instance.** `--live=<url>` → use it (localhost only). Bare `--live` → start the stack as the repo documents (bootstrap script / `docker compose up -d` / local-profile run), with application output redirected to `${TMPDIR:-/tmp}/tackle:secaudit-<out-folder-name>/<module>.log` (temporary; not `<out>`). Starting is allowed; `down -v` / wiping data never. Ask when secrets are missing or ports conflict. Stop what you started at the end of the phase and log it.
 2. Endpoint list from `inventory.tsv` → `<out>/evidence/endpoints.txt` (`METHOD /context-path/path`).
-3. Optional tokens: `VALID_TOKEN` (local test user), `EXPIRED_TOKEN` (an `EXPIRED` local token from `jwt-scan.tsv`, or an aged one), `OTHER_REALM_TOKEN`. Missing → those variants `NOT RUN`.
+3. Optional tokens: `VALID_TOKEN` (local test user), `EXPIRED_TOKEN` (an `EXPIRED` local token from `jwt-scan.tsv`, or an aged one), `OTHER_ISSUER_TOKEN` (a valid token from another issuer, realm or tenant). Missing → those variants `NOT RUN`.
 4. `bash <skill-dir>/probe.sh <base-url> <out>/evidence/endpoints.txt > <out>/evidence/probe.tsv`. Any `LEAK` → `state.py finding … CRITICAL AN-09 …`. `CHECK_*` rows → investigate and classify.
-5. With company A's token and a known object of company B, try the top AZ-03 rows (GET only) → confirmed IDOR: set `confidence: CONFIRMED` in that finding.
+5. With tenant A's token and a known object of tenant B, try the top AZ-03 rows (GET only) → confirmed IDOR: set `confidence: CONFIRMED` in that finding.
 
 `state.py log 7-probe done`.
 
@@ -315,16 +317,16 @@ Too many to verify in one pass (re-estimate now, Phase 3 step 8) → batches of 
 Then write `<out>/security-audit.en.md` — and, **only with `langs=en,fr`**, `<out>/security-audit.fr.md` with the same content in natural French (no franglais; code, paths, identifiers, commands, control IDs untranslated; same finding IDs and order). Never produce French unless it was requested. Build every report **only** from the state folder (memory rule 5). Write section by section and save after each, so a resume continues the report instead of rewriting it.
 
 1. **Verdict & scorecard** — first line: `🔴 NOT DEPLOYABLE — <n> critical, <n> high` / `🟠 FIX BEFORE NEXT RELEASE — <n> high` / `🟢 NO BLOCKER — <n> medium, <n> low`. Counts by severity and family; top-5 findings, one line each.
-2. **Target & attack surface** — URL/path, `branch@sha`, date, flags, modules audited / not audited, identity-flow diagram, entry-point counts per type and realm (from `surface.md`, `inventory.tsv`).
+2. **Target & attack surface** — URL/path, `branch@sha`, date, flags, modules audited / not audited, identity-flow diagram, stacks per module, entry-point counts per type and issuer/tenant (from `surface.md`, `inventory.tsv`).
 3. **Findings** — one sub-section per severity (`### Critical`, `### High`, …) holding a table `ID | Title | Controls | Confidence | Effort | File`, where *File* links to `findings/<n>-<severity>/SEC-NNN-<slug>.<lang>.md` (the report in each language links to the files of that language). The full findings live in those files, not in the report.
-4. **Coverage matrix** — every row of `coverage.tsv`.
+4. **Coverage matrix** — every row of `coverage.tsv`, with each control's OWASP / CWE reference from `checklist.md`; then a **compliance summary**: findings per OWASP Top 10 2021 category and per OWASP API Security Top 10 2023 category (a category with no finding and all its controls `PASS` is shown as covered; with `NOT_CHECKED` controls it is shown as partly covered).
 5. **Entry-point inventory** — all of `inventory.tsv`.
 6. **Test evidence** — per module from the `4-tests` journal lines and `evidence/tests-*.log`; security/arch tests found and executed; `NOT RUN` reasons.
 7. **Tokens & secrets** — `jwt-scan.tsv` summary and masked secret findings with rotation advice.
 8. **Dynamic probe** — `probe.tsv` summary per variant, or `NOT RUN`.
-9. **Remediation plan** — *Immediate* (CRITICAL), *This sprint* (HIGH), *Hardening* (MEDIUM/LOW), *Guard rails* (ArchUnit + endpoint IT + CI gates); finding IDs, effort, owner type (dev / ops / Keycloak admin); totals dev vs ops.
+9. **Remediation plan** — *Immediate* (CRITICAL), *This sprint* (HIGH), *Hardening* (MEDIUM/LOW), *Guard rails* (architecture rule + endpoint-enumeration test + CI gates); finding IDs, effort, owner type (dev / ops / identity-provider admin); totals dev vs ops.
 10. **Open questions & rejected candidates** — questions for tech lead / security officer / PO with recommended defaults; `status: rejected` findings and why.
-11. **Delta since previous round** *(when `meta.env` `previous` is set)* — per previous finding `FIXED` / `STILL OPEN` / `REGRESSED`, then new ones.
+11. **Delta since previous round** *(when `meta.env` `previous` is set)* — per previous finding `FIXED` / `STILL OPEN` / `REGRESSED`, then new ones. Match findings by location and flaw, not by control ID: a previous round may have used an older checklist with other IDs.
 12. **Re-run** — the exact `/tackle:secaudit …` invocation for the next round, and the note that an interrupted run resumes by re-typing it.
 
 Then generate the remediation checklist: `python3 <skill-dir>/state.py checklist <out>` → `<out>/remediation-checklist.en.md` (plus `.fr.md` with `langs=en,fr`) (every finding as a checkbox, every check as a sub-checkbox, the last verification result, and the one-line command to re-run it). Link it from §9 of the report.
@@ -348,7 +350,7 @@ Then generate the remediation checklist: `python3 <skill-dir>/state.py checklist
 
 - Verdict line + counts by severity.
 - `branch@sha`, clone / worktree path (or in place), modules audited / skipped.
-- Tests per module: ran / passed / failed or `NOT RUN`; security tests executed; ArchUnit present yes/no.
+- Tests per module: ran / passed / failed or `NOT RUN`; security tests executed; architecture guard rule present yes/no.
 - Probe: ran / `NOT RUN`, leaks found.
 - Context plans used (from the `plan:` journal lines): which phases ran in one pass, which were split and into how many workers.
 - Absolute paths: `security-audit.en.md`, `findings/` (per-severity folders with their counts), `remediation-checklist.en.md` (and the `.fr.md` files if French was requested), `evidence/`, `state/`; the verify command; symlink or ignore warning; worktree cleanup command if one was created.
@@ -382,8 +384,8 @@ The same verification runs standalone from the output folder: `cd <out> && pytho
 | Re-scanning everything after an interruption | Skip `inventory.done` files, non-`PENDING` IDs, `final` findings |
 | Writing the report from memory | Only from the state folder |
 | Sampling a few controllers | Inventory every entry point |
-| `hasRole(...)` present → PASS | Role-only on a method taking a caller-supplied id → AZ-03 FAIL |
-| `@PreAuthorize` everywhere → PASS | AZ-01 (method security enabled) and AZ-08 (listener context) first |
+| A role check present → PASS | Role-only on a handler taking a caller-supplied id → AZ-03 FAIL |
+| Authorization annotations / decorators everywhere → PASS | AZ-01 (the mechanism that evaluates them is on) and AZ-08 (non-HTTP handlers have the caller's identity) first |
 | CSRF disabled → finding | Only with cookie/session auth (HD-02) |
 | "Tests exist" → TS PASS | Executed this run, security not disabled in tests (TS-06) |
 | Pasting a found token/secret as evidence | Location + fingerprint + masked value |

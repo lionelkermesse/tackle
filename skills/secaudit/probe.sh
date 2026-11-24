@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dynamic auth probe: every endpoint must refuse requests without a valid token.
 # Usage: bash probe.sh <base-url> <endpoints-file>   (lines: "GET /path/{id}"; '#' = comment)
-# Optional env: VALID_TOKEN (used only to forge alg:none / tampered variants), EXPIRED_TOKEN, OTHER_REALM_TOKEN
+# Optional env: VALID_TOKEN (used only to forge alg:none / tampered variants), EXPIRED_TOKEN, OTHER_ISSUER_TOKEN (token from another issuer/realm/tenant; OTHER_REALM_TOKEN still accepted)
 set -uo pipefail
 base=${1:?base url}; list=${2:?endpoints file}
 
@@ -19,7 +19,8 @@ if [[ -n ${VALID_TOKEN:-} ]]; then
   tok[tampered_sig]="${VALID_TOKEN%?}$flip"
 fi
 [[ -n ${EXPIRED_TOKEN:-} ]] && tok[expired]=$EXPIRED_TOKEN
-[[ -n ${OTHER_REALM_TOKEN:-} ]] && tok[other_realm]=$OTHER_REALM_TOKEN
+OTHER_ISSUER_TOKEN=${OTHER_ISSUER_TOKEN:-${OTHER_REALM_TOKEN:-}}
+[[ -n ${OTHER_ISSUER_TOKEN:-} ]] && tok[other_issuer]=$OTHER_ISSUER_TOKEN
 
 printf 'method\tpath\tvariant\thttp\tverdict\n'
 while read -r method path; do

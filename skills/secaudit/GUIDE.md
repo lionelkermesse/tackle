@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-`secaudit` audits the security of a git repository (any stack; deepest coverage for Spring Boot + Spring Security + Keycloak + React) and produces:
+`secaudit` audits the security of a git repository of any stack — Java/Kotlin (Spring, Quarkus, Jakarta, Micronaut), Node/TypeScript (Express, Fastify, NestJS, Next.js), Python (Django, Flask, FastAPI), .NET, Go, Ruby on Rails, PHP (Laravel, Symfony), with React, Angular, Vue or Svelte frontends and any OAuth 2 / OIDC identity provider — against 155 controls mapped to OWASP Top 10 2021, OWASP API Security Top 10 2023, OWASP ASVS 5.0 and CWE, and produces:
 
 - a **security audit report** (English; French copy with `--lang=en,fr`) listing every flaw with its location, the attack it enables, the exact fix (before/after code) and the test that proves the fix;
 - a **remediation checklist** (English; French copy with `--lang=en,fr`) whose every item is an **executable check**, so anyone can verify at any time — locally or in CI — which findings are fixed;
@@ -20,11 +20,11 @@ Large repositories are split automatically: before the test, control, fix and ve
 |---|---|---|---|
 | 1 | Resolve | Arguments are parsed, every default applied, the output folder chosen. Decides: new audit, resume an unfinished one, or verify a finished one. | `state/meta.env`, `state/coverage.tsv` (all controls `PENDING`) |
 | 2 | Get the code | Clone (full history) or reuse the local repo; with `--branch` on a local repo a separate worktree is created so your checkout is untouched. The exact commit is pinned. | `meta.env` `sha=`, `repo=` |
-| 3 | Attack surface | Modules, frameworks and versions, identity model (realms, clients, which module trusts which issuer, how the user identity travels between modules), entry-point types, infrastructure files, custom security code. | `state/surface.md` |
+| 3 | Attack surface | Modules, frameworks and versions, identity model (identity providers, issuers / realms / tenants, clients, which module trusts which issuer, how the user identity travels between modules), entry-point types, infrastructure files, custom security code. | `state/surface.md` |
 | 4 | Tests | Lists existing security and architecture tests, then runs every module's test suite (`mvn verify`, `yarn test`, …) and records which security tests actually executed. A suite that cannot run is recorded with the exact reason. | `evidence/tests-<module>.log`, journal |
 | 5 | Controls | Inventory of **every** entry point (REST, message listeners, RPC) with its security annotation; line-by-line review of custom security code; a verdict for **every** control of the catalogue (section 5). Each flaw is recorded the moment it is found. | `state/inventory.tsv`, `state/findings/SEC-NNN.md`, `coverage.tsv` |
 | 6 | Fixes | For each finding: why, before/after code from the real file, a complete regression test, effort estimate, and executable checks. | finding files (`status: final`) |
-| 7 | Live probe (`--live`) | Calls every endpoint of a locally running instance with no token, a garbage token, an `alg:none` token, a tampered signature, an expired token and a token from another realm; tries cross-company access on the riskiest endpoints. Localhost only. | `evidence/probe.tsv` |
+| 7 | Live probe (`--live`) | Calls every endpoint of a locally running instance with no token, a garbage token, an `alg:none` token, a tampered signature, an expired token and a token from another issuer or tenant; tries cross-tenant access on the riskiest endpoints. Localhost only. | `evidence/probe.tsv` |
 | 8 | Verify findings | Every critical/high finding is re-traced end to end and marked `CONFIRMED` or `PLAUSIBLE` (with the open question); false positives are kept as rejected, with the reason. | finding headers |
 | 9 | Report | Findings exported to per-severity folders (English, plus French with `--lang=en,fr`), then report and checklist — all generated **only from the saved state** (never from memory). | `findings/<n>-<severity>/`, `security-audit.{en,fr}.md`, `remediation-checklist.{en,fr}.md` |
 | 10 | Self-check | Every check is run against today's vulnerable code and must fail (proves each check really detects its flaw); then a consistency gate: no pending control, every finding complete, no secret in clear, English and French aligned when French was requested. | `state/baseline.tsv` |
@@ -33,7 +33,7 @@ Large repositories are split automatically: before the test, control, fix and ve
 ## 3. Safety rules
 
 - **Read-only on the code and on every remote.** Allowed git operations: clone, fetch, worktree creation, checkout inside a clone or worktree created by the tool. Your own checkout is never switched, stashed or reset.
-- **Live probes only on localhost**, unless written authorisation for a specific host is given (`SECAUDIT_ALLOW_REMOTE=1`). Never valid or production. No brute force, no denial of service, no data-destroying requests.
+- **Live probes only on localhost**, unless written authorisation for a specific host is given (`SECAUDIT_ALLOW_REMOTE=1`). Never staging or production. No brute force, no denial of service, no data-destroying requests.
 - **Secrets are never written in clear**: masked as `abcd…(len 64)`; tokens reported by location, fingerprint and claims only.
 - **Every claim has evidence from the run**: a `file:line` re-read from disk, a code excerpt, a test log or a probe result.
 - **Exhaustive, not sampled**: every control gets a verdict, every entry point an inventory row.
@@ -44,7 +44,7 @@ Large repositories are split automatically: before the test, control, fix and ve
 
 | Severity | Meaning |
 |---|---|
-| CRITICAL | Unauthenticated or cross-company access to data, remote code execution, leaked live secret |
+| CRITICAL | Unauthenticated or cross-tenant access to data, remote code execution, leaked live secret |
 | HIGH | Privilege escalation for an authenticated user, injection behind authentication, weakened token validation |
 | MEDIUM | Missing defence in depth, information leak |
 | LOW | Hardening |
