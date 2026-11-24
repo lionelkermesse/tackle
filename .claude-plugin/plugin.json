@@ -1,0 +1,5 @@
+{
+  "name": "tackle",
+  "description": "Ticket workflow: spec writes the implementation guide, impl applies it, review checks the result — all context-window aware.",
+  "version": "1.1.0"
+}
