@@ -1,6 +1,6 @@
 ---
-name: spec
-description: Deep-analyze a ticket and produce a novice-friendly per-ticket implementation guide (+ branch, + seed files). WHY-then-WHAT, no source edits applied. Handles new-implementation, review-failed, and analyse (implementation-audit) tickets — reproduce-first for review, run-the-tests-and-report for analyse.
+name: tackle-spec
+description: Deep-analyze a ticket and produce a novice-friendly per-ticket implementation guide (+ branch, + seed files). WHY-then-WHAT, no source edits applied. Handles new-implementation and review-failed tickets (reproduce-first); `analyse` hands off to tackle:analyse.
 argument-hint: "<TICKET-REF e.g. PROJ-1234> [mode: auto (default) | new | review | analyse] [--ticket-dir=<path>] [--lang=<code>] [--base-branch=<branch>] [--spec[=openspec|speckit] | --openspec | --speckit]"
 ---
 
@@ -14,7 +14,7 @@ You have been invoked with: **`$ARGUMENTS`**
 2. **Mode** *(optional)* — a second token, accepted as `new`, `review`, `analyse`, `auto`, or the flag form `--mode=new` / `--mode review`. It tells tackle **what kind of ticket this is**:
    - **`new`** — a fresh feature / new implementation. No prior failing behaviour to reproduce.
    - **`review`** — a **review-failed / bounced-back** ticket: something was already built, QA/review/PO rejected it, and there is a **defect to reproduce first**. Triggers the reproduction step (Phase 6 §2) and the "confirm it's now fixed" manual check.
-   - **`analyse`** *(alias `analyze`)* — an **implementation audit**: something was (supposedly) built, and the goal is to determine **how complete and how correct it is against the specification** — not to guide new work. Produces `analysis-report.md` **instead of** `implementation-guide.md`, runs the project's test pyramid (unit, integration, UI), reconstructs the ticket's status history and comment exchanges, estimates remaining work in hours, and lists PO/BA open questions. Read-only on git: **no new branch is created** (see Phase 3 analyse variant). `analyse` is **never auto-inferred** — only the explicit token selects it.
+   - **`analyse`** *(alias `analyze`)* — an **implementation audit**. **Hand off immediately:** read `../analyse/SKILL.md` (relative to this skill's directory) and follow it with the same ticket ref and flags; nothing below in this file runs in analyse mode. `analyse` is **never auto-inferred** — only the explicit token selects it.
    - **`auto`** *(default when no mode token is given)* — **you determine the mode** in Phase 2 step 7 from the ticket status, body, and — most importantly — **the comments** (a rejection/QA-bounce/"still broken" comment thread is the strongest signal of `review`). Auto only ever picks `new` or `review`. Always state which mode you inferred and why.
 
    If the second token is neither a valid mode nor a flag, treat the input as ticket-ref-only (mode `auto`) and note it.
@@ -57,7 +57,7 @@ The command is project-agnostic. Discover the surrounding repo's conventions; do
 ## Hard rules (read before doing anything)
 
 1. **Never edit source files.** Only write into the tackle folder (plus, with OpenSpec, the git-ignored `<repo>/openspec/changes/<change-name>/` folder — Phase 6.7a). Spec Kit artifacts live **inside the tackle folder** (`<ticket-folder>/speckit/`), never in the repo. The tackle folder stays the home of every deliverable, with or without a spec engine. The user applies edits in their IDE — that is the whole point.
-2. **Never stage, commit, push, force-push, or rebase published branches.** The only mutations you may perform are: fetching the ticket from ClickUp and writing it into the ticket folder (Phase 2), branch creation (Phase 3 — `new`/`review` modes only), tackle folder/symlink creation (Phase 4), and installing the global AI commit guard under `~/.config/git/hooks/` + `git config --global core.hooksPath` (Phase 1 step 10 — only when absent or tackle's own older version). The ClickUp fetch is **read-only** — HTTP GET only, never POST/PUT/DELETE; never create, update, comment on, or close tasks. In **`analyse` mode** you may additionally **run** the project's existing test suites and start/drive the app locally (build artifacts and test output are acceptable side effects) — but still zero source edits, zero git mutations, and any throwaway UI-test scripts go in the scratchpad, never the repo. In **every mode** you may start the project's local docker compose stack (Phase 4.5) — starting containers is allowed; deleting volumes/data is not.
+2. **Never stage, commit, push, force-push, or rebase published branches.** The only mutations you may perform are: fetching the ticket from ClickUp and writing it into the ticket folder (Phase 2), branch creation (Phase 3 — `new`/`review` modes only), tackle folder/symlink creation (Phase 4), and installing the global AI commit guard under `~/.config/git/hooks/` + `git config --global core.hooksPath` (Phase 1 step 10 — only when absent or tackle's own older version). The ClickUp fetch is **read-only** — HTTP GET only, never POST/PUT/DELETE; never create, update, comment on, or close tasks. In **every mode** you may start the project's local docker compose stack (Phase 4.5) — starting containers is allowed; deleting volumes/data is not.
 3. **Re-verify every file path and line number before citing it.** Re-read the file right before quoting it in the guide (use whatever file-read primitive your runtime offers). If the line moves between read and write, re-verify.
 4. **WHY before WHAT.** Every step in the guide starts with a short *Why* paragraph (the reason for the change, the constraint, the gotcha) and only then shows the *What* (the edit).
 5. **Novice-friendly.** Expand domain abbreviations on first use. Recall any role / realm / module splits the project relies on.
@@ -368,7 +368,7 @@ Steps:
    **e. Feed it forward.** Use what you learned in the Phase 5 analysis and cite it in the guide the same way you cite code: name the ticket (`PROJ-1199 says the feed only delivers EXPECTED`). Anything a related ticket **contradicts** in the current ticket becomes a §3 open question. If a related ticket is the one that *caused* this review-failed ticket, its content is prime material for the §2 reproduction.
 
    If there are no references at all, write nothing and say so in one line.
-7. **Determine the ticket mode** (`new` vs `review` — `analyse` is only ever explicit, never inferred). If the user passed an explicit mode token, honour it and skip inference. In explicit **`analyse`** mode, additionally fetch the ticket's **status history** now: `GET https://api.clickup.com/api/v2/task/<id>/time_in_status` (same auth/`custom_task_ids` handling as step 2; a 404/empty answer is a `⚠️`, not an abort) and persist it as `<ticket-folder>/status-history.md` — one chronological line per status with time spent in each. This feeds the analysis report's Timeline section. Otherwise (mode `auto`) infer it — **weight the comments heaviest**, they carry the real bounce-back signal:
+7. **Determine the ticket mode** (`new` vs `review` — `analyse` was handed off at parse time). If the user passed an explicit mode token, honour it and skip inference. Otherwise (mode `auto`) infer it — **weight the comments heaviest**, they carry the real bounce-back signal:
    - **`review` signals:** a status like `Reopened` / `In Review` / `QA Failed` / `Rejected`; comments describing what is *still wrong* after a prior delivery ("this is still broken", "doesn't work on role X", "regression", QA screenshots of a failure, a reviewer requesting changes); the body referencing an earlier PR / commit / build that was rejected.
    - **`new` signals:** first-time `Open` / `To Do` status, a spec/acceptance-criteria body with no prior-delivery references, an empty or purely-clarifying comment thread.
    - **Record the outcome**: state `Mode: review (inferred from comments — QA bounced build #123)` or `Mode: new (explicit)` etc. in the Phase 1 announcement, and carry the mode forward — it decides whether Phase 6 emits the **§2 Reproduction** section and the reproduce-then-confirm manual checks.
@@ -378,14 +378,6 @@ Steps:
 
 ## Phase 3 — Branch setup
 
-**Analyse-mode variant — audit in place, create nothing.** In `analyse` mode you audit the implementation where it lives; you never create a branch:
-
-1. Run `git status` — if there are uncommitted changes, surface them and ask (same as step 4 below); never stash silently.
-2. `git fetch`, then check out **the ticket branch** if it exists (`git rev-parse --verify --quiet "$ARGUMENTS"` locally, else `origin/$ARGUMENTS` → check it out tracking). That branch *is* the implementation under audit.
-3. If no ticket branch exists anywhere, the work was presumably merged: check out `<base-branch>` and `git pull --rebase`. State which branch + `<short-sha>` the audit runs against — the report cites it.
-4. No `git checkout -b`, no commits, nothing pushed. Skip the rest of this phase and continue to Phase 4.
-
-For `new` / `review` modes:
 
 1. Run `git status` and `git branch --show-current`. If there are **uncommitted changes**, surface them with `git status --short` and ask the user how to proceed (commit elsewhere, stash, or abort). Do not silently stash or discard.
 2. `git fetch`, then **detect the ticket's round**. List every branch for this ticket, local and remote: the plain name plus versioned ones (`git branch --list "$ARGUMENTS" "$ARGUMENTS-v*"` and `git branch -r --list "origin/$ARGUMENTS" "origin/$ARGUMENTS-v*"`). The plain branch counts as round 1; `-v<N>` is round N. Call the highest round found `<latest>` (e.g. `PROJ-1234-v2`), and note whether `origin/<latest>` exists — **a remote copy means `<latest>` was pushed at least once**.
@@ -460,18 +452,6 @@ Run **up to 3 focused research passes** over the codebase. If your runtime suppo
 
 Reading the code and inferring "this is probably how it fails" is **not** reproduction — code-derived steps presented without the `UNVERIFIED` marker are a defect. Record which source applied; Phase 6 §2 must state it as its provenance line.
 
-**Audit pass (analyse mode only).** In `analyse` mode, Phase 5's job changes from "prepare to build" to "measure what was built". On top of the research passes, produce:
-
-1. **Specification extraction.** From the ticket body, acceptance criteria, attachments, and related tickets, distil a numbered list of **verifiable spec items** — each one a concrete behaviour that can be checked ("role X sees column Y", "status moves to Z when the feed delivers"). Ambiguous or untestable spec lines become PO/BA open questions, not silently dropped items.
-2. **Timeline reconstruction.** Merge `status-history.md` (Phase 2) with the full comment thread into one chronological narrative: every status transition, every QA/PO/dev exchange, what each one implied about scope or acceptance. Note where scope changed mid-ticket — a comment that redefined the spec supersedes the body, and the coverage matrix must judge against the *latest* agreed spec.
-3. **Coverage tracing.** For **each** spec item, find the implementing code (file:line) — or establish that none exists. Partial implementations get the exact gap ("endpoint exists, role guard missing at `Controller.java:88`").
-4. **Test execution — run, don't guess.** The same no-guessing law as the reproduction pass applies to every verdict here: a spec item is only ✅ if you **watched evidence of it working this run**. Execute, in order of what the project has:
-   - **Unit tests** — the project's own command discovered in Phase 1 (`./mvnw test`, `yarn test --watchAll=false`, `pytest`, …). Capture the summary line (passed/failed/skipped counts).
-   - **Integration tests** — the project's IT harness if present (`./mvnw verify`, Testcontainers suites, API tests). Same capture.
-   - **UI tests** — if the repo has a Playwright (or Cypress/etc.) suite, run it. **Otherwise walk the spec items live in the browser** using the chrome-devtools MCP tooling (load it per its skill first): drive the real local app scenario by scenario, capture screenshots and the relevant network calls as evidence. **Never scaffold a new Playwright setup into the repo** — a throwaway spec, if genuinely useful, lives in the scratchpad and dies there.
-   - A suite that **cannot** be run this session (env broken, DB down, no creds) is reported as `NOT RUN — <reason>`, and every spec item that depended on it is capped at `⚠️ partial (unverified)` — never promoted to ✅ on code reading alone.
-5. **Effort estimation inputs.** For every ❌/⚠️ item, note what's actually left (files to touch, tests to add, unknowns) so the report's estimates are justified per-item, not invented.
-
 **Attachment pass — actually read everything you downloaded.** Before (or alongside) the research passes, go through **every file** under `<ticket-folder>/attachments/` — **recurse into both `clickup/` and `figma/`**. An attachment that was downloaded but never opened contributed nothing.
 
 - **Images** — open each one with whatever image-viewing primitive your runtime offers (Claude Code's `Read`, Cursor's image preview, etc.) so you actually *see* them. ClickUp uploads are usually annotated screenshots / error states; Figma renders are usually the target-UI mockup. If your runtime **cannot** render images, say so and fall back to the `attachments.md` captions + any alt text — don't pretend to have seen them.
@@ -485,24 +465,7 @@ While the passes run (or between them, if running sequentially), you can read ad
 
 ---
 
-## Phase 6 — Write the implementation guide (or the analysis report)
-
-**Analyse mode writes a different document.** In `analyse` mode, skip the 11-section guide entirely and write **`<tackle-folder>/analysis-report.md`** with this skeleton (same depth/tone rules, same `--lang`, same citation discipline — every claim carries `file.ext:line`, a test-run excerpt, or a screenshot/network capture):
-
-1. **Verdict & scorecard** — up front, one line: **`READY`** / **`NOT READY — ~<total>h remaining`**, then a scorecard table `Spec item | Status (✅/⚠️/❌) | Evidence | Est. remaining`. The reader gets the answer in ten seconds; everything below is justification.
-2. **Ticket & specification** — the ticket goal in one paragraph, then the numbered verifiable spec items from Phase 5's specification extraction, flagging any item whose definition changed mid-thread ("per QA comment 2026-07-12, scope narrowed to role X").
-3. **Timeline — statuses & exchanges** — chronological table `Date | Status / event | Who | What it meant for scope`, built from `status-history.md` + the comment thread. Close with time-in-status observations if telling (e.g. "3 weeks in `In Review` across two bounces").
-4. **Coverage matrix (what's ready / partial / missing)** — one subsection per spec item: status, the implementing code (`path/File.ext:line` + short excerpt) or the absence, and the exact gap for ⚠️/❌ items.
-5. **Test evidence** — one block per level, each with the exact command run and the captured result summary:
-   - **Unit** — command, pass/fail counts, failing test names if any.
-   - **Integration** — same.
-   - **UI** — Playwright/Cypress run results if the repo has a suite; otherwise the live browser walk: per scenario, steps taken, screenshot reference, key network calls observed. Screenshots saved under `<ticket-folder>/attachments/analysis/` and embedded with relative paths.
-   - Any level that was `NOT RUN` states the reason and which spec-item verdicts it caps at `⚠️ (unverified)`. **A test result you did not execute this run may not appear as a result** — same law as the §2 reproduction provenance.
-6. **Remaining work & estimates** — numbered list of every ❌/⚠️ item: what's left concretely (files, tests, unknowns from Phase 5's estimation inputs), estimate in **hours at 0.5h granularity** with a one-line justification each, then a total split **dev vs test/verification**. Add a ±risk note where an open question below could swing the number.
-7. **Open questions & clarifications for the PO / BA** — same shape as the guide's §3: numbered, each with the question, *why it matters*, and a **recommended default**. Source from spec ambiguities, mid-thread contradictions, and anything the tests surfaced that the ticket never specified. "No open questions" is written explicitly if true.
-8. **If work resumes** — one short paragraph: which branch the audit ran against (`<branch>@<short-sha>`), and the suggested next step (`/tackle:spec <REF> review` to fix the gaps, or ship as-is).
-
-Then apply the Phase 6.5 gate (analyse checks) and skip to Phase 7. Everything below in this phase is for `new`/`review` modes.
+## Phase 6 — Write the implementation guide
 
 **Target path:** `<tackle-folder>/implementation-guide.md`
 (default real path: `$HOME/Documents/clickUp/<folder-name>/implementation-guide.md` — `<folder-name>` = `$ARGUMENTS` or `$ARGUMENTS-v<N>` per the round; visible inside the repo via the symlink at `<repo>/<anchor>/tackle/<folder-name>/implementation-guide.md`)
@@ -588,14 +551,6 @@ Before moving on, **re-read the guide you just wrote** and run this checklist ag
     ```
     Any hit → insert a blank line after the bold label (or pull the text up onto the same line) and re-run until it prints nothing.
 
-**Analyse mode replaces checks 1–5 with these** (checks 6–10 apply unchanged, reading `analysis-report.md`):
-
-1. **Every spec item in the scorecard appears in the coverage matrix and vice versa** — same numbering, no orphans.
-2. **Every ✅ verdict has execution evidence from this run** — a test-run excerpt, screenshot, or network capture. A ✅ backed only by code reading is a defect → downgrade to `⚠️ (unverified)` and say why.
-3. **Every test level (unit / IT / UI) is either a real captured run or an explicit `NOT RUN — <reason>`** — no silently absent level, no fabricated pass counts.
-4. **Every ❌/⚠️ item has an estimate line, and the estimates sum to the total in the verdict.**
-5. **The verdict line agrees with the matrix** — a `READY` verdict with any ❌ item, or a total that contradicts §6, is a defect.
-
 State in one line that the audit passed (e.g. *"Self-audit: 14 fenced blocks across §5–§7, all edit steps carry file:line, tests are real code, 3 documents read, no glued bold labels — pass."*) before Phase 7. If it did not pass, you have not finished Phase 6.
 
 ---
@@ -607,8 +562,6 @@ Skip this phase entirely without a spec flag, or when step 9 recorded a `SPEC BL
 ### 6.7a — OpenSpec change
 
 Once the ticket ships, its behaviour can be folded into the repo's living specs.
-
-**`analyse` mode writes no change.** There the living specs are only an extra specification source: a spec item backed by an existing `openspec/specs/` requirement cites it (`per openspec/specs/<capability>/spec.md — Requirement: …`), and a ticket-vs-living-spec contradiction becomes a PO/BA open question. Then skip to Phase 7.
 
 For `new` / `review` modes:
 
@@ -627,8 +580,6 @@ For `new` / `review` modes:
 
 Spec Kit has no living specs and no archive: a feature folder is a self-contained spec → plan → tasks set. Tackle writes it **inside the ticket folder**, so the repo gets nothing.
 
-**`analyse` mode writes no feature.** If an earlier `<ticket-store>/*/speckit/` or a repo `specs/*/` folder covers this ticket, its `spec.md` acceptance scenarios are extra spec items (cite them like OpenSpec requirements) and its unticked `tasks.md` items become ⚠️ coverage items. Then skip to Phase 7.
-
 For `new` / `review` modes:
 
 1. **Folder** — `<ticket-folder>/speckit/`: a fixed path, no `NNN-` numbering, so a re-run of the same round overwrites it and a later round (`-v<N>`) gets its own. Export `SPECIFY_FEATURE_DIRECTORY=<ticket-folder>/speckit` for any Spec Kit command of the run. Never write `.specify/feature.json` or anything under `<repo>/specs/`.
@@ -646,7 +597,7 @@ For `new` / `review` modes:
 
 ## Phase 7 — Seed files (conditional)
 
-Write seed files **only if the guide's §8 concludes that a manual test — or the §2 review-mode reproduction — needs DB data the live/local system doesn't already have**. Otherwise skip this phase. (In `analyse` mode the same conditional applies to the audit itself: if exercising a spec item live needed rows that had to be seeded, the seed pair is written and cited in the report's Test evidence section; run it **before** the affected scenarios.)
+Write seed files **only if the guide's §8 concludes that a manual test — or the §2 review-mode reproduction — needs DB data the live/local system doesn't already have**. Otherwise skip this phase.
 
 **Carry the run-timing decision from §8 into the seed files themselves.** Whatever §8 decided (run **before** starting / **between** backend and manual / **after** implementation), echo it as a header comment at the top of `seed.sh` (e.g. `# Run BEFORE §2 reproduction — needs a fund still in EXPECTED status`) so the user can't run it at the wrong moment. If the seed depends on a migration the implementer adds in §5 (the "between" case), the comment must say which migration must exist first.
 
@@ -673,8 +624,7 @@ Mark the shell script executable: `chmod +x <tackle-folder>/seed.sh`.
 
 Print a tight summary to the user:
 
-- ✓ Mode: `new` | `review` | `analyse` (and, if inferred, the one-line reason — e.g. "review, from QA-bounce comment").
-- **Analyse mode adds/replaces:** the **verdict line** (`READY` / `NOT READY — ~<total>h remaining`), spec items ✅/⚠️/❌ counts, which test levels ran vs `NOT RUN`, the audited branch@sha (no branch was created), count of PO/BA open questions, and the pointer targets `analysis-report.md` §1 instead of the guide.
+- ✓ Mode: `new` | `review` (and, if inferred, the one-line reason — e.g. "review, from QA-bounce comment").
 - ✓ Language: the resolved `--lang` code, and the base branch used (plus whether it came from `--base-branch` or auto-detection).
 - ✓ Related tickets swept (count + refs), and attachments retrieved (images / documents), with any `⚠️` that were skipped.
 - ✓ Branch you're on (`$ARGUMENTS` or the round branch `$ARGUMENTS-v<N>`, its origin — base branch or previous round's tip — and confirmation it's rebased on `origin/<base-branch>` at `<short-sha>`).
@@ -856,10 +806,6 @@ Both APIs return **`429 Too Many Requests`**. Retry at most **3** times with exp
 - ❌ Carrying forward project-specific facts from a previous session (specific branch names, service names, realm names, etc.) when the current repo is a different one — always re-discover.
 - ❌ Skipping the §2 reproduction on a `review`-mode ticket — the fix can't be proven without seeing the bug first.
 - ❌ **Guessing §2 reproduction steps.** Steps come from tester/BA verbatim, or from a reproduction you actually executed and watched fail this run. Code-reading-derived steps without the `⚠️ UNVERIFIED` marker + §3 question are a defect, however plausible they look.
-- ❌ **(analyse) Marking a spec item ✅ from code reading alone.** ✅ requires execution evidence from this run (test output, screenshot, network capture); otherwise it is `⚠️ (unverified)` at best.
-- ❌ **(analyse) Reporting a test result you did not run** — fabricated/remembered pass counts, or a silently missing test level instead of an explicit `NOT RUN — <reason>`.
-- ❌ **(analyse) Creating a branch, committing, or scaffolding Playwright/test infra into the repo.** The audit is read-only on git; throwaway UI scripts live in the scratchpad.
-- ❌ **(analyse) Estimates without a coverage matrix behind them** — every hour claimed traces to a named ❌/⚠️ item with its concrete gap.
 - ❌ Writing §7 tests as prose ("assert it returns the right value") instead of a real, copy-pasteable test code block in the project's framework.
 - ❌ **Emitting any §5/§6 step that changes code as prose bullets with no fenced before/after block** (e.g. "Add field X to Y.java"). Show the actual before/after code — this is the #1 rejected pattern (see Code-block mandate + Phase 6.5 gate).
 - ❌ Reaching Phase 6 without having read the actual source at each edit site, so you write descriptions instead of real snippets. Phase 5 must return the code text, not just file:line.

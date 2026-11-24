@@ -23,12 +23,12 @@ Typical flow: `spec` → `impl` → `review` → you commit. Use `analyse` when 
 
 Everything for one ticket lives in one folder outside the repo, `$TICKET_DIR/<REF>` (default `~/Documents/clickUp/<REF>`), with `<REF>-v2`, `-v3`, … for later rounds. A symlink at `<repo>/.idea/tackle/<folder>` lets the IDE browse it. Nothing tackle writes is meant to be committed.
 
-## Install
-
-The plugin must keep this layout:
+## Files
 
 ```
 tackle/
+├── README.md
+├── install.sh                     (chmod +x after copying)
 ├── .claude-plugin/plugin.json
 ├── references/context-budget.md
 └── skills/
@@ -38,18 +38,45 @@ tackle/
     └── analyse/SKILL.md
 ```
 
-1. Put the folder at `~/.agents/skills/tackle` (any path works).
-2. Link it into Claude Code's skills folder. Claude Code loads any folder there that has `.claude-plugin/plugin.json` as a plugin, so there is no marketplace or install command:
-   ```bash
-   mkdir -p ~/.claude/skills
-   ln -s ~/.agents/skills/tackle ~/.claude/skills/tackle
-   ```
-3. Check it loaded:
-   ```bash
-   claude plugin list | grep -A4 tackle      # expect: ✔ loaded
-   ```
+## Install
 
-After editing a `SKILL.md`, start a new session or run `/reload-plugins`. For one session only, without the link: `claude --plugin-dir ~/.agents/skills/tackle`.
+Put the tackle folder somewhere permanent — recommended `~/.local/share/tackle` (not inside an agent's skills folder) — then run its installer from there:
+
+```bash
+cd ~/.local/share/tackle
+./install.sh             # detects your agents, shows a list, you pick
+```
+
+```
+tackle — choose the agents to install for (✓ = detected on this machine):
+   1) [✓] claude       Claude Code              → ~/.claude/skills
+   2) [ ] codex        Codex CLI                → ~/.agents/skills
+   3) [ ] gemini       Gemini CLI               → ~/.gemini/skills
+   …
+Enter = detected (1 6)  ·  numbers e.g. 1 3 5  ·  a = all  ·  q = quit
+```
+
+| Option | Effect |
+|---|---|
+| `--list` | Supported agents and which were detected |
+| `--only codex,gemini` | Just those agents (ids from `--list`) |
+| `-y` | No prompt: every detected agent |
+| `--all` | Every agent in the list |
+| `--dry-run` | Show what would change, change nothing |
+| `--uninstall` | Remove tackle from the selected agents (the real files stay) |
+
+What it does per agent:
+
+- **Claude Code** — links the folder as a plugin: `~/.claude/skills/tackle` → tackle home. Commands: `/tackle:spec`, `/tackle:impl`, `/tackle:review`, `/tackle:analyse`.
+- **Every other agent** (Codex, Gemini CLI, Antigravity, Cursor, opencode, Copilot CLI, Windsurf, Qwen Code, Kiro, Amp, Goose, Droid, Crush, Devin, Mistral Vibe, Roo, Junie, and anything reading `~/.agents/skills`) — writes four small pointer skills, `tackle-spec`, `tackle-impl`, `tackle-review`, `tackle-analyse`, into that agent's global skills folder. Each one tells the agent to read the real `SKILL.md` in tackle home. Invoke them the way that agent invokes skills (e.g. `/tackle-spec PROJ-1234`, or "use tackle-spec for PROJ-1234").
+
+Agents marked soft (Antigravity, Copilot, Roo, Junie, the shared `~/.agents/skills` folder) are shown but never pre-selected, because their presence can't be detected reliably. Pick them by number or `--only`.
+
+The installer never overwrites a folder it did not create (it marks its own with `.tackle-shim`), and is safe to re-run. **Edit the real files in tackle home; every agent sees the change without reinstalling.** If you move tackle home, re-run the installer.
+
+Manual alternative for Claude Code only: `ln -s ~/.local/share/tackle ~/.claude/skills/tackle`, then `claude plugin list | grep -A4 tackle` (expect `✔ loaded`). For one session without installing: `claude --plugin-dir ~/.local/share/tackle`.
+
+Linux, macOS and WSL. Native Windows is not supported.
 
 ## Requirements
 

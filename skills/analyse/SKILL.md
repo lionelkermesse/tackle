@@ -1,5 +1,5 @@
 ---
-name: analyse
+name: tackle-analyse
 description: Audit how complete and how correct a ticket's implementation is against its specification — runs the test pyramid, walks the app, reconstructs the ticket timeline, estimates remaining hours and lists PO/BA questions, writing analysis-report.md. Context-window aware (inline or subagents). Read-only on source and git history.
 argument-hint: "<TICKET-REF e.g. PROJ-1234> [--ticket-dir=<path>] [--lang=<code>] [--base-branch=<branch>] [--levels=unit,it,ui] [--spec[=openspec|speckit]] [--context=<tokens>]"
 ---

@@ -1,5 +1,5 @@
 ---
-name: review
+name: tackle-review
 description: Review a merge/pull request or a branch against its ticket, locally and read-only — splits large diffs into shards sized to the model's context window (inline or subagents), verifies every finding against the code, and writes the review with a fix snippet per finding into the ticket folder. Never posts to the forge.
 argument-hint: "<MR/PR number | branch | TICKET-REF> [--base=<branch>] [--ticket=<REF>] [--ticket-dir=<path>] [--lang=en[,fr,…]] [--depth=quick|normal|deep] [--build] [--context=<tokens>]"
 ---
