@@ -1,5 +1,5 @@
 {
   "name": "tackle",
-  "description": "Ticket workflow: spec writes the implementation guide, impl applies it, review checks the change, analyse audits an implementation — all context-window aware.",
-  "version": "1.3.1"
+  "description": "Ticket workflow: spec writes the implementation guide, impl applies it, review checks the change, analyse audits an implementation, secaudit audits security — all context-window aware.",
+  "version": "1.6.0"
 }
