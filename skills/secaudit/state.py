@@ -559,7 +559,7 @@ OPTIONS
                               local repo: default = current checkout; with --branch a separate worktree is used,
                               your checkout is never switched
   --ticket=<REF>              name the output folder after a ticket            [default: SECAUDIT-<repo-name>]
-  --ticket-dir=<path>         parent folder of the output   [default: $TICKET_DIR, else ~/Documents/clickUp]
+  --ticket-dir=<path>         parent folder of the output   [default: $TICKET_DIR, else ~/Documents/tickets]
   --workdir=<path>            where clones and worktrees go
                                                [default: $SECAUDIT_WORKDIR, else ~/Documents/secaudit/clones]
   --lang=en|en,fr             languages of the deliverables. English is always produced; add fr for French
@@ -615,6 +615,12 @@ def doc():
     n = sum(1 for l in cat if re.match(r'^\| [A-Z]{2}-\d+', l))
     text = open(os.path.join(here, 'GUIDE.md')).read()
     return text.replace('{{CATALOGUE}}', f'{n} controls.\n' + '\n'.join(cat)).replace('{{HELP}}', '```\n' + HELP + '```')
+
+
+def default_ticket_dir():
+    # ~/Documents/tickets, or the legacy ~/Documents/clickUp when only that one exists
+    new, old = os.path.expanduser('~/Documents/tickets'), os.path.expanduser('~/Documents/clickUp')
+    return old if os.path.isdir(old) and not os.path.isdir(new) else new
 
 
 def git(*a, cwd=None):
@@ -693,7 +699,7 @@ def cmd_start(*argv):
     else:
         sys.exit(f'target {t!r} is neither an existing directory, a git URL, nor group/project')
     repo_name = re.sub(r'\.git$', '', t.rstrip('/').split('/')[-1].split(':')[-1])
-    parent = os.path.realpath(os.path.expanduser(o['ticket_dir'] or os.environ.get('TICKET_DIR') or '~/Documents/clickUp'))
+    parent = os.path.realpath(os.path.expanduser(o['ticket_dir'] or os.environ.get('TICKET_DIR') or default_ticket_dir()))
     name = o['ticket'] or f'SECAUDIT-{repo_name}'
     workdir = os.path.realpath(os.path.expanduser(o['workdir'] or os.environ.get('SECAUDIT_WORKDIR') or '~/Documents/secaudit/clones'))
     rounds = []

@@ -11,7 +11,7 @@ You have been invoked with: **`$ARGUMENTS`** (alias: `/tackle:spec <REF> analyse
 Something was (supposedly) built. The job is to determine **how complete and how correct it is against the specification** — not to guide new work. Deliverable: `<ticket-folder>/analysis-report.md`. No branch is created, nothing is edited or committed.
 
 **Sibling files** (paths relative to this skill's directory — your runtime tells you where that is):
-- `../spec/SKILL.md` — owns discovery, ClickUp/Figma fetch, rounds, symlink, DB inspection, attachment reading and markdown rules. This skill points at its phases; read **only** the phase named.
+- `../spec/SKILL.md` — owns discovery, ticket-tracker and Figma fetch, rounds, symlink, DB inspection, attachment reading and markdown rules. This skill points at its phases; read **only** the phase named.
 - `../../references/context-budget.md` — the inline-or-delegate decision. **Read it in full before Phase 5.**
 
 **If that file cannot be read:** window `W` = `--context`, else what the runtime states, else `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, else **128000 — never assume more**. Inline only when the whole job fits in 60% of `W`.
@@ -28,6 +28,7 @@ Same parsing as tackle:spec (strip flags first, then the positional ref). Every 
 |---|---|---|
 | Ticket | positional | **required** |
 | Ticket store | `--ticket-dir=` | per tackle:spec (flag → `$TICKET_DIR` → one prompt) |
+| Tracker | `--tracker=` | detected per `references/trackers.md` §1 (as tackle:spec) |
 | Language | `--lang=` | `en` — the whole report, per tackle:spec's language rules |
 | Base branch | `--base-branch=` | tackle:spec Phase 1 step 6 detection |
 | Test levels | `--levels=` | `unit,it,ui` — a level left out is reported `NOT RUN — excluded by --levels` |
@@ -53,7 +54,7 @@ Follow **tackle:spec Phase 1** steps 1–8 (input check, repo, stack, context re
 
 Follow **tackle:spec Phase 2** (always refresh the cache, round detection, related-ticket sweep, attachments). Mode is fixed to `analyse` — skip mode inference. Additionally fetch the **status history**:
 
-`GET https://api.clickup.com/api/v2/task/<id>/time_in_status` (same auth and `custom_task_ids` handling as tackle:spec Phase 2 step 2; a 404/empty answer is a `⚠️`, not an abort) and persist it as `<ticket-folder>/status-history.md` — one chronological line per status with time spent in each.
+with the **status history** call of the tracker's adapter in `../../references/trackers.md` §3 (same credentials and id handling as tackle:spec Phase 2; a 404/empty answer, or a `local` ticket with no history, is a `⚠️`, not an abort) and persist it as `<ticket-folder>/status-history.md` — one chronological line per status change: date · from → to · who · time spent in the previous status.
 
 ## Phase 3 — Check out what is audited
 

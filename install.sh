@@ -5,7 +5,7 @@
 set -euo pipefail
 
 HOME_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-SKILLS=(spec impl review analyse)
+SKILLS=(spec impl review analyse secaudit)
 MARK=".tackle-shim"
 
 # id|label|detect|global skills dir|soft   (dirs from the vercel-labs/skills agent table)
@@ -156,7 +156,7 @@ install_claude() {
     echo "  ⛔ $link exists and is not a link — left untouched (move it away and re-run)"; return
   fi
   run ln -s "$HOME_DIR" "$link"
-  echo "  plugin linked → commands /tackle:spec /tackle:impl /tackle:review /tackle:analyse"
+  echo "  plugin linked → commands$(printf ' /tackle:%s' "${SKILLS[@]}")"
 }
 
 install_shims() {
@@ -175,11 +175,11 @@ description: $(desc_of "$s")
 
 # tackle-$s
 
-Pointer installed by the tackle installer. **Read \`$HOME_DIR/skills/$s/SKILL.md\` in full and follow it exactly.** Treat what the user wrote after invoking this skill (ticket ref, MR number, flags) as that file's \`\$ARGUMENTS\`. Any path that file calls "relative to this skill's directory" is relative to \`$HOME_DIR/skills/$s/\`. Where it names a sibling as \`tackle:<name>\`, that is the \`tackle-<name>\` skill here.
+Pointer installed by the tackle installer. **Read \`$HOME_DIR/skills/$s/SKILL.md\` in full and follow it exactly.** Treat what the user wrote after invoking this skill (ticket ref, MR number, flags) as that file's \`\$ARGUMENTS\`. That file's own directory — what it calls \`<skill-dir>\` or "this skill's directory", and where its helper files and scripts live — is \`$HOME_DIR/skills/$s/\`. Where it names a sibling as \`tackle:<name>\`, that is the \`tackle-<name>\` skill here.
 EOF
     echo "$HOME_DIR" >"$d/$MARK"
   done
-  echo "  skills: tackle-spec tackle-impl tackle-review tackle-analyse"
+  echo "  skills:$(printf ' tackle-%s' "${SKILLS[@]}")"
 }
 
 uninstall_claude() {
@@ -206,6 +206,12 @@ for i in "${sel[@]}"; do
     if [ "$UNINSTALL" = 1 ]; then uninstall_claude "$dir"; else install_claude "$dir"; fi
   else
     if [ "$UNINSTALL" = 1 ]; then uninstall_shims "$dir"; else install_shims "$dir"; fi
+  fi
+  if [ "$id" = opencode ] && [ "$UNINSTALL" = 0 ]; then
+    td="${TICKET_DIR:-$HOME/Documents/tickets}"; [ -z "${TICKET_DIR:-}" ] && [ -d "$HOME/Documents/clickUp" ] && [ ! -d "$HOME/Documents/tickets" ] && td="$HOME/Documents/clickUp"; td="${td/#$HOME/\~}"
+    echo "  ℹ️  opencode asks before reading outside the project. To let it read tackle without asking, add to"
+    echo "     ~/.config/opencode/opencode.json → \"permission\": { \"external_directory\": {"
+    echo "       \"${HOME_DIR/#$HOME/\~}/**\": \"allow\", \"$td/**\": \"allow\" } }"
   fi
 done
 

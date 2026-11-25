@@ -18,16 +18,17 @@ You have been invoked with: **`$ARGUMENTS`**
    - **`auto`** *(default when no mode token is given)* — **you determine the mode** in Phase 2 step 7 from the ticket status, body, and — most importantly — **the comments** (a rejection/QA-bounce/"still broken" comment thread is the strongest signal of `review`). Auto only ever picks `new` or `review`. Always state which mode you inferred and why.
 
    If the second token is neither a valid mode nor a flag, treat the input as ticket-ref-only (mode `auto`) and note it.
-3. **Ticket directory** *(optional)* — a `--ticket-dir=<path>` / `--ticket-dir <path>` flag (aliases `--dir=`, `--ticketdir=`) anywhere in the invocation. It sets the **ticket store** — where fetched ClickUp content is cached (Phase 2). When given, it wins over `$TICKET_DIR` and skips Phase 2's interactive dir prompt.
+3. **Ticket directory** *(optional)* — a `--ticket-dir=<path>` / `--ticket-dir <path>` flag (aliases `--dir=`, `--ticketdir=`) anywhere in the invocation. It sets the **ticket store** — where fetched ticket content is cached (Phase 2). When given, it wins over `$TICKET_DIR` and skips Phase 2's interactive dir prompt.
 4. **Documentation language** *(optional)* — a `--lang=<code>` / `--lang <code>` flag (aliases `--language=`, `--locale=`). It sets the language of **everything you write into the ticket folder** — the whole `implementation-guide.md` (all section headings, the `Why:`/`What:` prose, table headers, the manual-test steps) and the comments inside `seed.sh` / `seed.sql`.
    - Accept an ISO 639-1 code (`fr`, `en`, `de`, `es`, `nl`, `pt`, `it`, …) or a plain language name (`french`, `français`, `english`). Normalise to the code.
    - **Default when the flag is absent:** `en`. Do not try to infer the language from the ticket body — a French ticket may still want an English guide. Only the explicit flag decides.
-   - **Never translate these, in any language:** code snippets, file paths, `path/to/file.ext:line` citations, identifiers, branch names, commit messages (they follow the repo's detected convention), CLI commands, SQL, environment-variable names, and quoted ClickUp comment text (quote the original, then gloss it in the target language if useful).
+   - **Never translate these, in any language:** code snippets, file paths, `path/to/file.ext:line` citations, identifiers, branch names, commit messages (they follow the repo's detected convention), CLI commands, SQL, environment-variable names, and quoted ticket comment text (quote the original, then gloss it in the target language if useful).
    - Your **chat replies to the user** also follow `--lang`. The section numbers (§1…§11) stay numeric so cross-references keep working.
 5. **Base branch** *(optional)* — a `--base-branch=<branch>` / `--base-branch <branch>` flag (aliases `--base=`, `--from=`). It names the branch the ticket branch is created **from** (e.g. `--base-branch=dev4`). When given, it **wins over all of Phase 1's auto-detection** and Phase 3 branches straight off it.
    - Before using it, verify the branch exists: `git rev-parse --verify --quiet <branch>` (local) or `git rev-parse --verify --quiet origin/<branch>` (remote, after `git fetch`). If neither resolves, **stop and tell the user** — never silently fall back to a different base, since branching off the wrong base is exactly the mistake this flag exists to prevent.
    - If the flag is absent, Phase 1 step 6 auto-detects as before (symbolic-ref → conventions file → ask the user).
-6. **Spec engine** *(optional)* — `--spec=openspec` (shortcut `--openspec`) or `--spec=speckit` (shortcut `--speckit`, aliases `--spec-kit`, `--spec=spec-kit`). A bare `--spec` auto-picks the engine the repo has: `<repo>/openspec` → OpenSpec, `<repo>/.specify` → Spec Kit, both → ask once, neither → warn and continue without one. When an engine is selected, tackle reads its context and writes its artifacts next to the guide (Phase 1 step 9, Phase 6.7).
+6. **Tracker** *(optional)* — `--tracker=<id>` (`clickup`, `jira`, `github`, `gitlab`, `azure`, `linear`, `youtrack`, `local`). Overrides the detection of `references/trackers.md` §1 (URL host → `$TACKLE_TRACKER` → ref shape → the one tracker with credentials → ask once).
+7. **Spec engine** *(optional)* — `--spec=openspec` (shortcut `--openspec`) or `--spec=speckit` (shortcut `--speckit`, aliases `--spec-kit`, `--spec=spec-kit`). A bare `--spec` auto-picks the engine the repo has: `<repo>/openspec` → OpenSpec, `<repo>/.specify` → Spec Kit, both → ask once, neither → warn and continue without one. When an engine is selected, tackle reads its context and writes its artifacts next to the guide (Phase 1 step 9, Phase 6.7).
    - **Absent = no spec engine is touched, read, detected or mentioned**, even if the repo has `openspec/` or `.specify/`. The run is exactly the flag-less tackle.
    - **A spec engine never blocks the guide.** If its pre-check fails, warn, skip every spec step, and produce the guide/report as usual — but the run ends **commit-blocked** (Phase 1 step 9, Phase 8).
 
@@ -37,18 +38,19 @@ You have been invoked with: **`$ARGUMENTS`**
 |---|---|---|
 | Ticket reference | *(positional, required)* | — the only mandatory input |
 | Mode | `--mode=` / bare `new`\|`review`\|`analyse`\|`auto` | **`auto`** — inferred in Phase 2 step 7 from status + body + comments (`analyse` never inferred — explicit only) |
-| Ticket directory | `--ticket-dir=` | `$TICKET_DIR` if set, else the Phase 2 Default/Custom prompt (Default = `$HOME/Documents/clickUp`) |
+| Ticket directory | `--ticket-dir=` | `$TICKET_DIR` if set, else the Phase 2 Default/Custom prompt (Default = `$HOME/Documents/tickets`, or the legacy `$HOME/Documents/clickUp` when only that one exists) |
+| Tracker | `--tracker=` | detected per `references/trackers.md` §1; asked once only when nothing decides |
 | Documentation language | `--lang=` | **`en`** — no prompt, no inference from the ticket body |
 | Base branch | `--base-branch=` | auto-detected in Phase 1 step 6 (`origin/HEAD` → conventions file → ask only as a last resort) |
 | Spec engine | `--spec[=openspec\|speckit]`, `--openspec`, `--speckit` | **off** — no spec engine detected, read or written, no prompt |
 
 Only two things may ever prompt the user for a value: the ticket directory (when neither flag nor env var is set) and the base branch (only if auto-detection genuinely fails). (A bare `--spec` on a repo with both engines asks once which one — the user opted in to the flag.) Everything else resolves silently to its default.
 
-Your job is to **fetch the ticket from ClickUp**, produce a step-by-step **learning walkthrough** in a **per-ticket folder**, pair it with seed files when manual tests need DB data, and leave the user on a fresh git branch named after the ticket. (In `analyse` mode the deliverable is an **audit report** instead — `analysis-report.md` — and no branch is created.) The user applies the source edits themself in their IDE — **you must NEVER edit source files**.
+Your job is to **fetch the ticket from its tracker** (ClickUp, Jira, GitHub, GitLab, Azure DevOps, Linear, YouTrack, or a local file), produce a step-by-step **learning walkthrough** in a **per-ticket folder**, pair it with seed files when manual tests need DB data, and leave the user on a fresh git branch named after the ticket. (In `analyse` mode the deliverable is an **audit report** instead — `analysis-report.md` — and no branch is created.) The user applies the source edits themself in their IDE — **you must NEVER edit source files**.
 
-Ticket content is fetched live from the ClickUp REST API via `curl` + a personal token (no MCP server, no manual `~/Documents` dump required) and cached under `<ticket-store>/$ARGUMENTS/` (resolved from `--ticket-dir=` → `$TICKET_DIR` → prompt; default `$HOME/Documents/clickUp`) — see the Prerequisite section and Phase 2.
+Ticket content is fetched live from the tracker's API with plain `curl` / its official CLI and a personal token (no MCP server, no manual dump required) — **how** for each tracker lives in `../../references/trackers.md` (relative to this skill's directory) — and cached under `<ticket-store>/<KEY>/`, where `<KEY>` is the ticket key of trackers.md §2 (store resolved from `--ticket-dir=` → `$TICKET_DIR` → prompt) — see the Prerequisite section and Phase 2.
 
-**Output location convention.** Everything for a single ticket **round** lives in **one** folder named after the ticket ID plus the round suffix — `$ARGUMENTS` on round 1, `$ARGUMENTS-v<N>` on later rounds (see Phase 2's round detection; matches the branch name). It holds the ticket cache (description, comments, attachments), the implementation guide, and the seed files, all together; each round gets its **own** folder so a new round never overwrites the previous round's guide. By default the folder is created under the user's home (`$HOME/Documents/clickUp/<folder-name>/`) so the artifacts survive across worktrees and aren't tied to one checkout. The location is chosen **once** in Phase 2 (a `--ticket-dir` flag, the `$TICKET_DIR` env var, or a single Default/Custom prompt) — there is no second location prompt. A **symlink** is then placed inside the repo (default `<repo>/.idea/tackle/<folder-name>`) so the IDE can browse the folder like any other project folder; `tackle/` there is only the symlink's directory name, not a separate real folder. Files written into the folder: `implementation-guide.md`, optionally `seed.sh` and `seed.sql`, and — with a working `--spec=speckit` — the `speckit/` feature folder.
+**Output location convention.** Everything for a single ticket **round** lives in **one** folder named after the ticket ID plus the round suffix — `$ARGUMENTS` on round 1, `$ARGUMENTS-v<N>` on later rounds (see Phase 2's round detection; matches the branch name). It holds the ticket cache (description, comments, attachments), the implementation guide, and the seed files, all together; each round gets its **own** folder so a new round never overwrites the previous round's guide. By default the folder is created under the user's home (the ticket store — `$TICKET_DIR`, else `$HOME/Documents/tickets` or the legacy `$HOME/Documents/clickUp` — `/<folder-name>/`) so the artifacts survive across worktrees and aren't tied to one checkout. The location is chosen **once** in Phase 2 (a `--ticket-dir` flag, the `$TICKET_DIR` env var, or a single Default/Custom prompt) — there is no second location prompt. A **symlink** is then placed inside the repo (default `<repo>/.idea/tackle/<folder-name>`) so the IDE can browse the folder like any other project folder; `tackle/` there is only the symlink's directory name, not a separate real folder. Files written into the folder: `implementation-guide.md`, optionally `seed.sh` and `seed.sql`, and — with a working `--spec=speckit` — the `speckit/` feature folder.
 
 The command is project-agnostic. Discover the surrounding repo's conventions; do not hardcode anything.
 
@@ -57,7 +59,7 @@ The command is project-agnostic. Discover the surrounding repo's conventions; do
 ## Hard rules (read before doing anything)
 
 1. **Never edit source files.** Only write into the tackle folder (plus, with OpenSpec, the git-ignored `<repo>/openspec/changes/<change-name>/` folder — Phase 6.7a). Spec Kit artifacts live **inside the tackle folder** (`<ticket-folder>/speckit/`), never in the repo. The tackle folder stays the home of every deliverable, with or without a spec engine. The user applies edits in their IDE — that is the whole point.
-2. **Never stage, commit, push, force-push, or rebase published branches.** The only mutations you may perform are: fetching the ticket from ClickUp and writing it into the ticket folder (Phase 2), branch creation (Phase 3 — `new`/`review` modes only), tackle folder/symlink creation (Phase 4), and installing the global AI commit guard under `~/.config/git/hooks/` + `git config --global core.hooksPath` (Phase 1 step 10 — only when absent or tackle's own older version). The ClickUp fetch is **read-only** — HTTP GET only, never POST/PUT/DELETE; never create, update, comment on, or close tasks. In **every mode** you may start the project's local docker compose stack (Phase 4.5) — starting containers is allowed; deleting volumes/data is not.
+2. **Never stage, commit, push, force-push, or rebase published branches.** The only mutations you may perform are: fetching the ticket from its tracker and writing it into the ticket folder (Phase 2), branch creation (Phase 3 — `new`/`review` modes only), tackle folder/symlink creation (Phase 4), and installing the global AI commit guard under `~/.config/git/hooks/` + `git config --global core.hooksPath` (Phase 1 step 10 — only when absent or tackle's own older version). The tracker fetch is **read-only** — HTTP GET only (Linear: GraphQL `query` only), never create, update, comment on, assign, move or close anything (`references/trackers.md`). In **every mode** you may start the project's local docker compose stack (Phase 4.5) — starting containers is allowed; deleting volumes/data is not.
 3. **Re-verify every file path and line number before citing it.** Re-read the file right before quoting it in the guide (use whatever file-read primitive your runtime offers). If the line moves between read and write, re-verify.
 4. **WHY before WHAT.** Every step in the guide starts with a short *Why* paragraph (the reason for the change, the constraint, the gotcha) and only then shows the *What* (the edit).
 5. **Novice-friendly.** Expand domain abbreviations on first use. Recall any role / realm / module splits the project relies on.
@@ -119,92 +121,60 @@ private Integer totalScore;
 
 ---
 
-## Prerequisite — Connect to ClickUp & Figma (AI-agnostic, one-time setup)
+## Prerequisite — Connect to the ticket tracker & Figma (AI-agnostic, one-time setup)
 
-**This skill is AI-agnostic.** It never depends on a specific assistant's built-in integrations, MCP servers, or proprietary tools. Both data sources are reached the same way **any** coding agent (Claude Code, Cursor, Codex, Gemini CLI, Copilot, …) can manage: **plain HTTPS GET via `curl`, authenticated with a personal token kept in an environment variable.** If your runtime can (a) run shell commands, (b) read/write files, and (c) ask the user a question, it can run tackle end to end — no other capability is required. Wherever this doc names a Claude Code tool (`Read`, `AskUserQuestion`, the `Agent`/`Explore` subagents), treat it as *"whatever your runtime's equivalent primitive is"* — the named tool is only an example.
+**This skill is AI-agnostic.** It never depends on a specific assistant's built-in integrations, MCP servers, or proprietary tools. Both data sources are reached the same way **any** coding agent (Claude Code, Cursor, Codex, Gemini CLI, Copilot, …) can manage: **plain HTTPS calls via `curl` (or the tracker's official CLI, `gh` / `glab`), authenticated with a personal token kept in an environment variable.** If your runtime can (a) run shell commands, (b) read/write files, and (c) ask the user a question, it can run tackle end to end — no other capability is required. Wherever this doc names a Claude Code tool (`Read`, `AskUserQuestion`, the `Agent`/`Explore` subagents), treat it as *"whatever your runtime's equivalent primitive is"* — the named tool is only an example.
 
-The connection contract, identical in shape for both services:
-
-| | ClickUp | Figma |
+| | Ticket tracker | Figma |
 |---|---|---|
-| **Token env var** | `CLICKUP_API_KEY` (+ `CLICKUP_TEAM_ID`) | `FIGMA_PAT` |
-| **Auth header** | `Authorization: $CLICKUP_API_KEY` | `X-Figma-Token: $FIGMA_PAT` |
-| **Base URL** | `https://api.clickup.com/api/v2` | `https://api.figma.com/v1` |
-| **Verify call** | `GET /team` | `GET /me` |
-| **Required?** | Yes — tackle can't fetch the ticket without it | Optional — secondary source (design mockups) |
-| **If env var missing** | Ask the user for it, then continue | Ask once; a decline = opt out of Figma entirely |
-| **Access** | **Read-only (GET only)** | **Read-only (GET only)** |
+| **Which** | ClickUp, Jira (Cloud / Data Center), GitHub Issues, GitLab Issues, Azure DevOps Boards, Linear, YouTrack — or `local` (a file / pasted text) | Figma |
+| **Credentials** | per tracker — `references/trackers.md` §3 (e.g. `CLICKUP_API_KEY` + `CLICKUP_TEAM_ID`, `JIRA_BASE_URL` + `JIRA_EMAIL` + `JIRA_API_TOKEN`, a logged-in `gh` / `glab`, `AZURE_DEVOPS_PAT`, `LINEAR_API_KEY`) | `FIGMA_PAT` (header `X-Figma-Token`, base `https://api.figma.com/v1`, verify `GET /me`) |
+| **Required?** | Yes — or `local`, when the tracker has no API access from this machine | Optional — secondary source (design mockups) |
+| **If missing** | Ask the user, persist, verify (`references/trackers.md` §4) | Ask once; a decline = opt out of Figma entirely |
+| **Access** | **Read-only** | **Read-only (GET only)** |
 
-For each service: **check the env var first → if present, use it → if missing, ask the user (using your runtime's question primitive) and offer to persist it → verify with the call above → never POST/PUT/DELETE.** The two sections below give the exact commands.
+**Which tracker** is decided once per run by `references/trackers.md` §1 (`--tracker` → URL host → `$TACKLE_TRACKER` → ref shape → the one tracker with credentials → ask once). Say which one you use and why in the Phase 1 announcement. **Read `references/trackers.md` §1–§2, §4–§5 and the section of that tracker before Phase 2** — not the other trackers' sections.
 
-> **Load the persisted tokens before checking.** These tokens are persisted to the user's shell rc files (`~/.zshenv`, `~/.zshrc`, `~/.bashrc`), but many runtimes run shell commands in a **non-interactive** shell that does not auto-source them — so `$FIGMA_PAT` / `$CLICKUP_API_KEY` can read empty even when the token *is* persisted, causing a false "missing" and a needless re-ask. **Before deciding a var is missing, source the rc files, then read the var**, e.g.:
+> **Load the persisted tokens before checking.** Tokens are persisted to the user's shell rc files (`~/.zshenv`, `~/.zshrc`, `~/.bashrc`), but many runtimes run shell commands in a **non-interactive** shell that does not auto-source them — so a token can read empty even when it *is* persisted, causing a false "missing" and a needless re-ask. **Before deciding a var is missing, source the rc files, then read the var**, e.g.:
 > ```bash
 > for f in ~/.zshenv ~/.zshrc ~/.bashrc; do [ -f "$f" ] && . "$f"; done 2>/dev/null
-> echo "CLICKUP_LEN=${#CLICKUP_API_KEY} TEAM_LEN=${#CLICKUP_TEAM_ID} PAT_LEN=${#FIGMA_PAT}"
+> echo "PAT_LEN=${#FIGMA_PAT}"   # same idea for the tracker's variables
 > ```
-> Only treat a var as missing (and ask the user) if it is still empty **after** this. Same rule for both services below.
-
-### ClickUp (fetches the ticket)
-
-Phase 2 reads the ticket through the **ClickUp REST API v2** using a personal API token — **not** through any MCP server. (The popular `@taazkareem/clickup-mcp-server` MCP gates `get_task`/`get_comments` behind a paid `CLICKUP_MCP_LICENSE_KEY`; the raw REST API has no such paywall, so we call it directly with `curl`.)
-
-1. **Get two ClickUp secrets and export them as env vars:**
-   - `CLICKUP_API_KEY` — ClickUp → *Settings → Apps → API Token* (personal token, starts `pk_`).
-   - `CLICKUP_TEAM_ID` — the number in the workspace URL: `app.clickup.com/<TEAM_ID>/...`.
-   ```bash
-   # add to ~/.zshrc and/or ~/.bashrc, then re-source
-   export CLICKUP_API_KEY="pk_YOUR_TOKEN"
-   export CLICKUP_TEAM_ID="YOUR_TEAM_ID"
-   ```
-2. **Verify the token works** (lists the workspace — should print your team):
-   ```bash
-   curl -s -H "Authorization: $CLICKUP_API_KEY" https://api.clickup.com/api/v2/team
-   ```
-3. **No MCP server, no restart, no license key needed.** All ticket reads are plain HTTPS GETs (see Phase 2). **First source the rc files** per the note above, then check both vars. If either is still empty, **do not just tell the user to go edit their rc files — prompt interactively** (your runtime's question primitive), for each missing var, then persist idempotently and export for the current run — exactly as the Figma PAT is handled below:
-   ```bash
-   # for each missing var (VALUE = what the user typed):
-   sed -i '/^export CLICKUP_API_KEY=/d' ~/.zshrc ~/.bashrc 2>/dev/null
-   printf "export CLICKUP_API_KEY=%q\n" "$VALUE" | tee -a ~/.zshrc >> ~/.bashrc
-   export CLICKUP_API_KEY="$VALUE"   # same shape for CLICKUP_TEAM_ID
-   ```
-   Then re-run the verify call. Both vars are **required** — unlike Figma, tackle cannot fetch the ticket without them, so there is no opt-out: keep prompting until both verify or the user aborts.
-4. **Security:** the API token is full workspace access. Keep it out of chat/commits; rotate it if it leaks.
-
-This skill **only reads** from ClickUp (HTTP GET only). It must never POST/PUT/DELETE — never create, update, comment on, move, or delete ClickUp tasks.
+> Only treat a var as missing (and ask the user) if it is still empty **after** this.
 
 ### Figma (renders attached to the guide)
 
-Figma is a **secondary** source: tackle still runs fully without it, but when configured it pulls the design mockups into `attachments/figma/`. Set it up the same way as ClickUp — env vars, asked for when missing, persisted.
+Figma is a **secondary** source: tackle still runs fully without it, but when configured it pulls the design mockups into `attachments/figma/`. Set it up the same way as the tracker — env vars, asked for when missing, persisted.
 
 5. **Figma Personal Access Token — `$FIGMA_PAT`** (starts `figd_`, generated at https://www.figma.com/developers/api#access-tokens). Sent in the REST `X-Figma-Token` header, never `Authorization`.
    - **Check first (after sourcing the rc files per the note above):** `echo "PAT_LEN=${#FIGMA_PAT}"` — non-zero means already persisted (the `figma-connect` convention lives in `~/.zshenv`); use it, do **not** re-ask.
-   - **If empty, ask the user once** (exactly as the ClickUp keys are required-on-demand): request the `figd_` token, warn it's plaintext-on-disk, then persist idempotently to both files and export for the current run:
+   - **If empty, ask the user once** (exactly as the tracker credentials are asked on demand): request the `figd_` token, warn it's plaintext-on-disk, then persist idempotently to both files and export for the current run:
      ```bash
      sed -i '/^export FIGMA_PAT=/d' ~/.zshenv ~/.bashrc 2>/dev/null
      printf "export FIGMA_PAT=%q\n" "$TOKEN" | tee -a ~/.zshenv >> ~/.bashrc
      export FIGMA_PAT="$TOKEN"
      ```
-   - **A declined/empty PAT means the user does not want Figma.** Treat it as a clean opt-out: skip *all* Figma work for this run (no file-key resolution, no project/repo prompt, no `attachments/figma/`), note it in one line, and never re-ask later in the run. ClickUp attachments are unaffected. Steps 6–7 below only apply once a PAT is present.
+   - **A declined/empty PAT means the user does not want Figma.** Treat it as a clean opt-out: skip *all* Figma work for this run (no file-key resolution, no project/repo prompt, no `attachments/figma/`), note it in one line, and never re-ask later in the run. Tracker attachments are unaffected. Steps 6–7 below only apply once a PAT is present.
 6. **Figma file key — by project name** *(only when a PAT is present).* A Figma file is identified by its `FILE_KEY`. Resolve it in this order:
    - If a Figma URL appears in the ticket body/comments, take `FILE_KEY` straight from the URL (segment after `/file/`, `/design/`, or `/proto/`).
    - Otherwise resolve **by project name** via the persisted aliases (`figma-connect`): `$FIGMA_FILE_<PROJECT>` (e.g. `$FIGMA_FILE_SHOP`, `$FIGMA_FILE_BILLING`). If the user names the project, use that alias.
    - **If the user doesn't know the project, guess from the repo** detected in Phase 1 — uppercase the repo/module name and try `$FIGMA_FILE_<REPO>` (e.g. repo `shop` → `$FIGMA_FILE_SHOP`). Only ask the user if that alias is unset or the guess is ambiguous. To add a new alias: `export FIGMA_FILE_<ALIAS>=<FILE_KEY>` in `~/.zshenv` + `~/.bashrc`.
 7. **Verify the PAT works:** `curl -s -H "X-Figma-Token: $FIGMA_PAT" "https://api.figma.com/v1/me" | head -c 200` should return your Figma account JSON (a `403` means the token is bad — re-ask).
 
-Figma reads are **GET-only** (REST + PAT), never a write — same read-only contract as the ClickUp side.
+Figma reads are **GET-only** (REST + PAT), never a write — same read-only contract as the tracker side.
 
 ---
 
 ## Phase 1 — Validate input and discover the project
 
 1. If `$ARGUMENTS` is empty: stop and tell the user `Usage: /tackle:spec <TICKET-REF> [new|review|auto]`. Do not proceed.
-2. Validate the **ticket ID** (the first token, after stripping any mode token): it must match `^[A-Za-z0-9._#-]+$` (no slashes, no `..`, no whitespace). If not, stop with a clear error — the ID is used both as a directory name and as a branch name, so anything fancier is unsafe. **From here on, every `$ARGUMENTS` in a path or branch name means this parsed ticket reference (the first token), never the raw invocation string with the mode token appended.**
+2. Resolve the **tracker** (`references/trackers.md` §1) and turn the ticket reference (the first token, after stripping any mode token) into the **ticket key** (§2) — `ABC-123` stays `ABC-123`, `owner/repo#42` becomes `repo-42`, `AB#7` becomes `AB-7`, a URL becomes the key of the ticket it points to. The key must match `^[A-Za-z0-9._-]+$` (no slashes, no `#`, no `..`, no whitespace); if it cannot be derived, stop with a clear error — the key is used both as a directory name and as a branch name. Keep the original ref for the API calls. **From here on, every `$ARGUMENTS` in a path or branch name means this ticket key, never the raw invocation string.**
 3. Get the repo root: `git rev-parse --show-toplevel`. If the command fails, stop and tell the user this command requires a git repo.
 4. Read context references in parallel (skip ones that don't exist). These names vary by agent; check whichever apply to your runtime:
    - **Repo-level conventions file** at `<repo>/` — commonly `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.github/copilot-instructions.md`, or similar. Covers module layout, ports, base branch, build commands.
    - **Global personal rules file** for the agent in use — e.g. `~/.claude/CLAUDE.md` (Claude Code), `~/.config/cursor/instructions.md` (Cursor), or whatever the runtime supports. Covers commit format, naming conventions, etc.
    - **Project-scoped memory store** for the agent in use — e.g. `~/.claude/projects/<encoded-repo-path>/memory/MEMORY.md` (Claude Code), or the runtime's equivalent. Holds durable context the user has built up about this repo.
-5. Detect the **structural template**: pick the most recently modified `implementation-guide.md` under `${TICKET_DIR:-$HOME/Documents/clickUp}/*/`, the legacy `$HOME/Documents/tackle/*/`, or `<repo>/.idea/tackle/*/`. If none exists, fall back to the most recent legacy `<repo>/.run/*-implementation-guide.md` (or `*-guide.md`, `*-runbook.md`). If absent everywhere, use the 8-section skeleton below. When a template is found, mirror its section order, headings, table shapes, and depth.
+5. Detect the **structural template**: pick the most recently modified `implementation-guide.md` under the ticket store (`$TICKET_DIR`, else `$HOME/Documents/tickets` (or the legacy `$HOME/Documents/clickUp` when it exists and `$HOME/Documents/tickets` does not)) `*/`, the legacy `$HOME/Documents/tackle/*/`, or `<repo>/.idea/tackle/*/`. If none exists, fall back to the most recent legacy `<repo>/.run/*-implementation-guide.md` (or `*-guide.md`, `*-runbook.md`). If absent everywhere, use the 8-section skeleton below. When a template is found, mirror its section order, headings, table shapes, and depth.
 6. Detect the **base branch**:
    - **If `--base-branch=<branch>` was passed, use it and skip the rest of this step.** Verify it resolves (`git rev-parse --verify --quiet <branch>` or `origin/<branch>` after a `git fetch`); if it doesn't, stop and tell the user rather than falling back.
    - Otherwise try `git symbolic-ref refs/remotes/origin/HEAD` → strip `refs/remotes/origin/`.
@@ -286,54 +256,44 @@ Announce briefly to the user what you discovered (one short paragraph) before go
 
 ---
 
-## Phase 2 — Fetch the ticket from ClickUp (and persist it)
+## Phase 2 — Fetch the ticket from its tracker (and persist it)
 
-The ticket reference (`$ARGUMENTS`, e.g. `PROJ-1234`) is a ClickUp **custom task ID**. Fetch its content **directly from the ClickUp REST API** (via `curl`, using `$CLICKUP_API_KEY` + `$CLICKUP_TEAM_ID`) — do **not** require the user to have a local dump under `~/Documents` first, and do **not** use the ClickUp MCP server (its reads are paywalled). The local folder is now an output of this phase, not a precondition.
+The ticket is fetched **directly from its tracker's API** (or official CLI), with the adapter of `references/trackers.md` §3 for the tracker resolved in Phase 1 — do **not** require the user to have a local dump first, and do **not** use an MCP server. The local folder is an output of this phase, not a precondition. Everything below is tracker-neutral: the adapter says *how* to get the body, the comments, the attachments, the links and the status history; this phase says *what* to do with them.
 
 **Ticket store convention.** All fetched ticket content for a single ticket lives under `<ticket-store>/$ARGUMENTS/`. Resolve `<ticket-store>` **once**, in this precedence order, then stop:
 
 1. **`--ticket-dir=<path>` flag** from the invocation (parsed in the header) — if present, use it and **skip the prompt**.
 2. **`$TICKET_DIR` env var** — if set and non-empty, use it and **skip the prompt**.
 3. **Otherwise prompt interactively** (your runtime's question primitive) with these options:
-   - **Default** — `$HOME/Documents/clickUp` (recommended).
+   - **Default** — `$HOME/Documents/tickets` (recommended; if only the legacy `$HOME/Documents/clickUp` exists, offer that one as the default instead).
    - **Custom** — the user **types an absolute path directly** (an "Other"/free-text answer, or a plain-text path if your primitive has no free-text option). Never silently fall back to the default when the user wants custom — take the typed path.
 
 Treat the chosen value as the **parent**. **Detect the ticket's round before creating anything** — run the Phase 3 round scan now (`git fetch`, then list `$ARGUMENTS` / `$ARGUMENTS-v*` local + remote; highest pushed round N means this run is round N+1). The per-ticket folder mirrors the round: round 1 → `<value>/$ARGUMENTS/`, round N ≥ 2 → **`<value>/$ARGUMENTS-v<N>/`** — a fresh folder per round so the previous round's guide, report, and seeds are **never overwritten**; the old folder stays untouched as the audit trail. (In `analyse` mode, use the round of the branch being audited.) Resolve the final directory once (`realpath -m`, no `~`/`$HOME`/vars) and call it `<ticket-folder>` for the rest of the run. Phase 3 reuses this round decision — the branch and the folder always carry the **same** `-vN`.
 
-**Before you download a single attachment, read Appendix A (API cookbook).** It carries the concrete `curl` recipes and the failure modes that silently write the wrong bytes to disk: ClickUp attachments hidden in the comment `comment[]` array (not `comment_text`), pre-signed URLs that reject the `Authorization` header, Figma's `X-Figma-Token` header, the `node-id` dash-vs-colon conversion, and the mandatory verification after every download. It also covers **non-image attachments** — PDFs, `.docx`, `.xlsx`, `.csv`, archives — which you must download **and read**, not merely link.
+**Before you download a single attachment, read Appendix A (API cookbook).** Together with the tracker's section of `references/trackers.md`, it carries the concrete recipes and the failure modes that silently write the wrong bytes to disk: attachments hidden where a naive read misses them (e.g. ClickUp images inside the comment `comment[]` array, Jira `!image.png!` references, GitLab `/uploads/` links), pre-signed URLs that reject the `Authorization` header, Figma's `X-Figma-Token` header, the `node-id` dash-vs-colon conversion, and the mandatory verification after every download. It also covers **non-image attachments** — PDFs, `.docx`, `.xlsx`, `.csv`, archives — which you must download **and read**, not merely link.
 
 Steps:
 
 1. **Always refresh the cache — every run, old ticket or new.** A pre-existing `<ticket-folder>` is **never** grounds to skip fetching: the ticket may have gained comments, attachments, status changes, or an edited description since the last run, and a guide/report written from stale cache is wrong by construction. On every invocation, re-fetch the task body, the full comment thread, the attachment list (and, in analyse mode, the status history) fresh from the API and **overwrite the ticket-sourced cache files** (`$ARGUMENTS.md`, `comments.md`, `attachments.md`, `status-history.md`, `related-tickets.md`). Two guardrails:
    - **Generated artifacts are never clobbered by the refresh** — `implementation-guide.md`, `analysis-report.md`, `seed.sh`/`seed.sql` from a prior round stay untouched until their own phase rewrites them deliberately.
    - **Only if the API is unreachable this run** (network down, token invalid) may the stale cache be used as a fallback — and then every use of it is flagged: say so in chat and put a `⚠️ built from cached ticket data of <file mtime> — API unreachable` line at the top of the guide/report.
-2. **Fetch from the ClickUp REST API** with `curl`. A ref like `PROJ-1234` is a **custom** task ID, so always pass `custom_task_ids=true&team_id=$CLICKUP_TEAM_ID` — without those, the API treats the path segment as a numeric internal id and 404s.
-   - **Task body:**
-     ```bash
-     curl -s -H "Authorization: $CLICKUP_API_KEY" \
-       "https://api.clickup.com/api/v2/task/$ARGUMENTS?custom_task_ids=true&team_id=$CLICKUP_TEAM_ID&include_markdown_description=true&include_subtasks=true"
-     ```
-     Capture: `name`, `status.status`, `priority.priority`, `assignees[].username`, `due_date`, the body (prefer `markdown_description`, else `description`, else `text_content`), `custom_fields`, parent/subtask links, **`linked_tasks[]` and `dependencies[]`** (these feed the related-ticket sweep in step 6), and the inline `attachments[]` (per attachment capture `id`, `title`, `url`, `thumbnail_large`, `mimetype`, `size` — these feed the download + naming + image-detection in step 3).
-   - **Comments:**
-     ```bash
-     curl -s -H "Authorization: $CLICKUP_API_KEY" \
-       "https://api.clickup.com/api/v2/task/$ARGUMENTS/comment?custom_task_ids=true&team_id=$CLICKUP_TEAM_ID"
-     ```
-     Capture the full `comments[]` thread (author `user.username`, `date`, `comment_text`) — these often hold the real acceptance detail.
-   - **Error handling:** if the JSON has an `err` field (e.g. `"Task not found"`), the ref may be a numeric/internal id — retry once **without** `custom_task_ids`/`team_id` (`.../task/$ARGUMENTS`). If it still fails, fall back to step 4. A `401`/`OAUTH_*` error means the token is bad — stop and tell the user to re-check `$CLICKUP_API_KEY`.
+2. **Fetch from the tracker** with the adapter's calls (`references/trackers.md` §3 for this tracker):
+   - **Body** — title, type, status, priority, assignees, labels, due date, URL, the full description (converted to markdown), custom fields that carry requirements (acceptance criteria, repro steps), the structured **links** (parent, children/sub-tasks, linked/related/blocked-by tickets — they feed the related-ticket sweep in step 6), and the **attachments** list (per attachment: id, name, URL, type, size — they feed step 3).
+   - **Comments** — the full human comment thread (author, date, body), including the attachments and images that live **inside** comments. These often hold the real acceptance detail.
+   - **Error handling** — follow the adapter's notes (e.g. ClickUp custom vs internal id retry). An authentication error means the credentials are bad: stop and tell the user which variable to fix (`references/trackers.md` §4). A ticket that cannot be fetched → step 4.
    - Parse the JSON with whatever's available (`python3 -c`, `jq`); don't hand the raw blob to the user.
 3. **Persist what you fetched** into `<ticket-folder>/` (`mkdir -p` first). These are the **required ticket files**:
    - `<ticket-folder>/$ARGUMENTS.md` — **required.** Front-matter header (id, name, status, priority, assignees, due date, url) followed by the full description body in markdown.
    - `<ticket-folder>/comments.md` — **required if the task has any comments.** One block per comment: author · timestamp · body.
-   - `<ticket-folder>/attachments/` + `<ticket-folder>/attachments.md` — **required if the task has any attachments or any Figma links.** Attachments are saved into **per-source subdirectories** so ClickUp uploads and Figma renders never collide: `attachments/clickup/` and `attachments/figma/`. Download everything, then write one combined markdown index.
-     - **ClickUp uploads** → `attachments/clickup/`. `mkdir -p <ticket-folder>/attachments/clickup/`. **Download every attachment regardless of type** — images *and* PDFs, `.docx`, `.xlsx`, `.csv`, archives. For each, build a unique local name `{id}_{title}` (spaces → underscores, keep the extension). The attachment **list** always comes from this run's fresh fetch — never from the old `attachments.md` — so newly added uploads are always caught. Per file: if `<ticket-folder>/attachments/clickup/<name>` already exists, **skip** the download (a ClickUp upload is immutable per `id` — same bytes); a local file whose `id` no longer appears in the fresh list gets a `(no longer on ticket)` note in the index rather than deletion. Otherwise use `dl_clickup` from **Appendix A.2**, which handles the auth-header retry, the redirect follow, and the post-download verification:
+   - `<ticket-folder>/attachments/` + `<ticket-folder>/attachments.md` — **required if the ticket has any attachments or any Figma links.** Attachments are saved into **per-source subdirectories** so tracker uploads and Figma renders never collide: `attachments/<tracker>/` (e.g. `attachments/jira/`, `attachments/clickup/`) and `attachments/figma/`. Download everything, then write one combined markdown index.
+     - **Tracker uploads** → `attachments/<tracker>/`. `mkdir -p <ticket-folder>/attachments/<tracker>/`. **Download every attachment regardless of type** — images *and* PDFs, `.docx`, `.xlsx`, `.csv`, archives — from the ticket **and** from its comments. Build a unique local name per the adapter (`{id}_{name}`, spaces → underscores, keep the extension). The attachment **list** always comes from this run's fresh fetch — never from the old `attachments.md` — so newly added uploads are always caught. Per file: if it already exists locally, **skip** the download (an attachment id never changes its bytes); a local file whose id no longer appears in the fresh list gets a `(no longer on ticket)` note in the index rather than deletion. Otherwise use `dl_ticket_file` (`references/trackers.md` §5) with the adapter's auth header — it follows redirects, retries without the header for pre-signed URLs, and verifies the result:
        ```bash
-       dl_clickup "<url>" "<ticket-folder>/attachments/clickup/<name>" image   # screenshots: prefer thumbnail_large
-       dl_clickup "<url>" "<ticket-folder>/attachments/clickup/<name>" doc     # pdf/docx/xlsx/csv: always the real `url`
+       dl_ticket_file "<url>" "<ticket-folder>/attachments/<tracker>/<name>" image "<auth header>"   # screenshots
+       dl_ticket_file "<url>" "<ticket-folder>/attachments/<tracker>/<name>" doc   "<auth header>"   # pdf/docx/xlsx/csv
        ```
-       Images may use `thumbnail_large` (smaller, still legible) and fall back to `url`; **documents must always use `url`** — `thumbnail_large` is only a preview picture of the file, not the file. Then **read every document you downloaded** per Appendix A.2.1 and record its digest. A failed download or an unparseable document must **not** abort the run — log a one-line `⚠️` warning and continue.
+       A preview/thumbnail URL is fine for screenshots, never for documents — **documents always use the real file URL**. Then **read every document you downloaded** per Appendix A.2.1 and record its digest. A failed download or an unparseable document must **not** abort the run — log a one-line `⚠️` warning and continue.
      - **Figma renders** → `attachments/figma/`. First settle the **PAT** and the **file key** per the Prerequisite "Figma" section:
-       - **PAT (gate):** if `$FIGMA_PAT` is empty, **ask the user once** (and persist it, exactly as the Prerequisite describes — same ask-on-demand treatment ClickUp gets). **If the user declines, that is a deliberate opt-out of Figma** — skip the entire Figma sub-step here (no file-key resolution, no project/repo prompt, no `attachments/figma/`), note it in one line, and do not ask again. Everything below runs only with a PAT in hand.
+       - **PAT (gate):** if `$FIGMA_PAT` is empty, **ask the user once** (and persist it, exactly as the Prerequisite describes — same ask-on-demand treatment the tracker gets). **If the user declines, that is a deliberate opt-out of Figma** — skip the entire Figma sub-step here (no file-key resolution, no project/repo prompt, no `attachments/figma/`), note it in one line, and do not ask again. Everything below runs only with a PAT in hand.
        - **File key:** resolve in order — (1) a Figma URL in the ticket body/comments → take `FILE_KEY` (segment after `/file/`, `/design/`, or `/proto/`) and any `node-id`; (2) else a project the user named → `$FIGMA_FILE_<PROJECT>`; (3) else **guess from the Phase-1 repo** → `$FIGMA_FILE_<REPO>` (uppercased), asking only if that alias is unset/ambiguous.
        - **Render only the specific mockup(s) the ticket needs — never the whole file/page/canvas.** Figma renders any node id you give it into a *single* PNG; hand it a top-level page or a frame that wraps the entire project and the API downsamples that enormous canvas into one image, producing the pixelated, barely-readable output you must avoid. Always drill down to the **individual screen / component frame(s) that the ticket actually touches** (the screen named in the scope, the component being changed) and render *those* nodes one-by-one. A handful of tight, legible frames beats one giant blurry canvas every time. If unsure which frames map to the ticket, render the few candidate frames individually and keep the relevant ones — do not fall back to rendering their parent container.
        - With both in hand, `mkdir -p <ticket-folder>/attachments/figma/`. For each **target frame node**, convert the URL's `-` node separator to the REST `:` form (`1732-78594` → `1732:78594`) and render to PNG (PAT in `X-Figma-Token`, never `Authorization`):
@@ -346,22 +306,22 @@ Steps:
          [ -n "$IMG_URL" ] && curl -s -o "<ticket-folder>/attachments/figma/<FILE_KEY>_<node>.png" "$IMG_URL"
          ```
        - No node-id (whole-file link or a project-alias key with no specific node): **do not render the top-level page/canvas.** Walk the tree to find the individual frames that match the ticket scope — `GET /v1/files/<FILE_KEY>?depth=2` lists pages → their child frames with `id` + `name`. Match frame `name`s against the ticket's screen/feature (e.g. a ticket about "Fund report" → the frame named `Fund report`, not its parent page), pick the 1–few matching frame ids, and render **each frame id individually** through the same `/v1/images` call above. If nothing matches by name, render the most plausible top-level *frames* (a frame is `type:"FRAME"`, not the `CANVAS`/page that holds them) individually, or just record the link in the index if no single frame is sensible — never collapse to one whole-canvas render. Any Figma failure (bad PAT → `403`, unknown key → `404`) is a one-line `⚠️` warning, never an abort.
-     - `attachments.md` — a single table `| source | filename | type | local path | url | digest |` covering **both** ClickUp and Figma items (`source` = `clickup` or `figma`). Then, **below the table, embed every image** (mimetype contains `image`, or title ends in `.png/.jpg/.jpeg/.gif/.webp`, or any Figma render) with `![title](attachments/<source>/<name>)` so it renders in the editor.
+     - `attachments.md` — a single table `| source | filename | type | local path | url | digest |` covering **both** tracker and Figma items (`source` = the tracker id, e.g. `jira`, or `figma`). Then, **below the table, embed every image** (mimetype contains `image`, or title ends in `.png/.jpg/.jpeg/.gif/.webp`, or any Figma render) with `![title](attachments/<source>/<name>)` so it renders in the editor.
        **Non-image attachments are downloaded too, never link-only.** PDFs, `.docx`, `.xlsx`, `.csv`, archives — pull them all down (see Appendix A.2), **extract their text** (Appendix A.2.1), and put a 1–2 sentence `digest` in the table row saying what the document contains and what it settles. A document you couldn't parse gets `⚠️ not parsed — read it manually` in its digest cell, so the user knows the guide was written without it.
-   Write the raw ClickUp content faithfully; do not summarise or drop sections at this stage.
-4. **Fallback only if the REST fetch fails or the task genuinely can't be fetched.** Try the legacy local paths (`<ticket-folder>/$ARGUMENTS.txt`, then `<ticket-store>/$ARGUMENTS.txt`). If those also miss, ask the user to paste the ticket text inline or give a path, and still write it to `<ticket-folder>/$ARGUMENTS.md` so future runs are cached. Never invent ticket content.
+   Write the raw ticket content faithfully; do not summarise or drop sections at this stage.
+4. **Fallback only if the fetch fails or the ticket genuinely can't be fetched** (no API access from this machine, no credentials the user can give): switch to the `local` adapter of `references/trackers.md` — an existing `<ticket-folder>/$ARGUMENTS.md` or `.txt`, then `<ticket-store>/$ARGUMENTS.txt`, then ask the user to paste the ticket text or give a path — and still write it to `<ticket-folder>/$ARGUMENTS.md` so future runs are cached. Never invent ticket content.
 5. Read the persisted text. Extract: goal, scope (which screen/service/role/feature), acceptance criteria, "Important" notes, edge cases, recipients, deadlines.
 6. **Sweep the referenced tickets.** A ticket rarely stands alone: the real acceptance detail, the original spec, or the bug that caused this bounce-back often lives in a *sibling* ticket. Collect every reference, fetch each one **read-only**, and mine it for context the current ticket assumes but never states.
 
    **a. Collect the references** from four places:
-   - **Structured ClickUp links** — `linked_tasks[]` and `dependencies[]` from the step-2 task body, plus `parent` and any `subtasks[]`.
-   - **Ticket IDs in prose** — scan the description **and every comment** for the same ID shape as `$ARGUMENTS`. A generic regex that catches the usual conventions: `\b[A-Z][A-Z0-9]+-[0-9]+\b` (e.g. `PROJ-1234`, `LREAR-1216`). Derive the prefix from `$ARGUMENTS` itself when it has one, but do not *restrict* to that prefix — cross-project references are exactly the ones worth reading.
-   - **ClickUp task URLs** — `https://app.clickup.com/t/<id>` or `.../t/<team>/<CUSTOM-ID>`; take the last path segment as the ref.
+   - **Structured tracker links** — the links the adapter returned in step 2: parent, children / sub-tasks, linked, related, blocking / blocked-by, duplicates.
+   - **Ticket IDs in prose** — scan the description **and every comment** for the same ID shape as `$ARGUMENTS`. A generic regex that catches key-style trackers (ClickUp custom ids, Jira, Linear, YouTrack): `\b[A-Z][A-Z0-9]+-[0-9]+\b` (e.g. `PROJ-1234`, `ENG-42`); for GitHub / GitLab also `#<n>` and `<owner>/<repo>#<n>`; for Azure DevOps `#<n>` and `AB#<n>`. Derive the prefix from `$ARGUMENTS` itself when it has one, but do not *restrict* to that prefix — cross-project references are exactly the ones worth reading.
+   - **Ticket URLs** of the tracker (the URL shapes of `references/trackers.md` §1) — take the ticket they point to.
    - **Never** follow a reference that is obviously not a ticket (a commit SHA, a version tag like `V2-1`, a date). When unsure, fetch it — a 404 is cheap and non-fatal.
 
    **b. Deduplicate and bound the sweep.** Drop `$ARGUMENTS` itself and anything already fetched. Follow references **one level deep only** — read the tickets this ticket names, but do **not** recurse into *their* references (that explodes fast and drifts off-topic). Cap at **10** related tickets; if there are more, fetch the ones cited in the *comments* first (freshest signal), then those in the description, and **log a one-line `⚠️` naming the refs you skipped** — never silently truncate.
 
-   **c. Fetch each one** with the same GET-only calls as step 2 (body + comments), same `custom_task_ids=true&team_id=$CLICKUP_TEAM_ID` handling and the same numeric-id retry. **A failed fetch is a `⚠️` warning, never an abort** — a referenced ticket may be in a workspace the token can't see.
+   **c. Fetch each one** with the same read-only adapter calls as step 2 (body + comments), with the same id handling. **A failed fetch is a `⚠️` warning, never an abort** — a referenced ticket may be in a project or workspace the token can't see.
 
    **d. Persist a digest,** not the raw dumps: write `<ticket-folder>/related-tickets.md` with one section per related ticket — `### <REF> — <name>` then a `Status · Relation · Why it matters here` line and a **short** summary (goal, and specifically what it tells us that `$ARGUMENTS` leaves unsaid). `Relation` is how you found it: `linked` / `dependency` / `parent` / `subtask` / `mentioned in description` / `mentioned in comment by <user>`. Keep each section tight — this is context, not an archive. Do not download the related tickets' attachments.
 
@@ -396,7 +356,7 @@ Steps:
 
 This phase runs **after** the ticket branch is checked out so any filesystem changes happen on the right branch and don't pollute the dirty-tree check.
 
-**There is only one real folder, and it was already chosen in Phase 2.** The ticket cache, the implementation guide, and the seed files all live together in `<ticket-folder>` (default `$HOME/Documents/clickUp/$ARGUMENTS/`, or whatever the Phase 2 flag/env/prompt resolved). **Do not ask the user for a location again** — reuse `<ticket-folder>`. From here on it is also referred to as `<tackle-folder>`; they are the **same directory**. Guide and seed files are written there with simple names: `implementation-guide.md` (or `analysis-report.md` in analyse mode), `seed.sh`, `seed.sql` (the enclosing folder already identifies the ticket).
+**There is only one real folder, and it was already chosen in Phase 2.** The ticket cache, the implementation guide, and the seed files all live together in `<ticket-folder>` (default `<ticket-store>/$ARGUMENTS/`, or whatever the Phase 2 flag/env/prompt resolved). **Do not ask the user for a location again** — reuse `<ticket-folder>`. From here on it is also referred to as `<tackle-folder>`; they are the **same directory**. Guide and seed files are written there with simple names: `implementation-guide.md` (or `analysis-report.md` in analyse mode), `seed.sh`, `seed.sql` (the enclosing folder already identifies the ticket).
 
 The only new artifact this phase creates is the **in-repo symlink** so the IDE can browse the folder: `<repo>/<anchor>/tackle/<folder-name>` → `<ticket-folder>`, where `<folder-name>` is the ticket folder's basename — `$ARGUMENTS` on round 1, `$ARGUMENTS-v<N>` on later rounds (so each round's symlink coexists with the previous ones) — and `<anchor>` is `.idea/` by default. (`tackle/` here is just the symlink's directory name inside the anchor — the historical convention — not a separate real folder.)
 
@@ -438,7 +398,7 @@ Run **up to 3 focused research passes** over the codebase. If your runtime suppo
 
 1. **Backend / domain trace** — trace from the entry points (HTTP controllers, RPC listeners, message handlers, CLI commands — whichever the project uses) down through services, repositories, domain entities, and security guards, for the entities/screens the ticket touches. Return file paths + line numbers + relationships.
 2. **Frontend trace** — only if the project has a frontend. Identify the right SPA/app, the affected routes, the React/Vue/Svelte components, the API client functions, and any role-gated UI branches. If the project has no frontend, skip this pass.
-3. **Reuse + tone scan** — look for existing patterns to lean on (email templates, notification triggers, similar past tickets, shared utilities) AND read the most recent `implementation-guide.md` under `${TICKET_DIR:-$HOME/Documents/clickUp}/*/` (or the legacy `$HOME/Documents/tackle/*/`) cover-to-cover to absorb its tone, depth, and section conventions. **On a round ≥ 2, additionally read the previous round's folder for this very ticket** (`$ARGUMENTS` / `$ARGUMENTS-v<N-1>`) — its guide shows exactly what was planned and delivered last time, which is prime material for the §2 reproduction and for explaining what changed between rounds.
+3. **Reuse + tone scan** — look for existing patterns to lean on (email templates, notification triggers, similar past tickets, shared utilities) AND read the most recent `implementation-guide.md` under `<ticket-store>/*/` (or the legacy `$HOME/Documents/tackle/*/`) cover-to-cover to absorb its tone, depth, and section conventions. **On a round ≥ 2, additionally read the previous round's folder for this very ticket** (`$ARGUMENTS` / `$ARGUMENTS-v<N-1>`) — its guide shows exactly what was planned and delivered last time, which is prime material for the §2 reproduction and for explaining what changed between rounds.
 
 **Conflict & clarification scan (feeds §3).** As you synthesise the passes, actively reconcile the **ticket** against the **code** and note every gap — do not silently "fix" the ticket's intent for it. Capture, with file:line evidence: (a) **ticket-vs-code conflicts** — the ticket asserts behaviour the code contradicts (e.g. "we read it live" when the code already stores it); (b) **missing / ambiguous acceptance criteria** — unstated roles, edge cases, recipients, deadlines, or *which* of two similarly-named screens is meant; (c) **decisions needing product/compliance sign-off** — data migrations / backfills, removing a field other teams may consume, anything touching money- or regulator-facing records; (d) **upstream dependencies** — work another team must land or confirm first; (e) **spec-engine conflicts** *(only when Phase 1 step 9 succeeded)* — the ticket contradicts an OpenSpec living spec, or a planned step would break a Spec Kit constitution principle (cite `constitution.md` + the principle). Also surface the project's own test setup here (framework, where tests live, fixture style) so §6 can mirror it. Each finding becomes a §3 line (with a recommended default) — and a real conflict may mean the rest of the guide is smaller or different than the ticket's literal wording suggests, so resolve it *before* writing §4+.
 
@@ -446,18 +406,18 @@ Run **up to 3 focused research passes** over the codebase. If your runtime suppo
 
 **Reproduction steps are never guessed — they come from exactly one of these sources, checked in order:**
 
-1. **Tester/BA steps in the ticket.** If the ticket body, a QA comment, or an attached test report gives explicit numbered reproduction steps, use them **verbatim** and cite the source (`per QA comment 2026-07-12` / `per attachments/clickup/qa_report.pdf`). Do not "improve" or reorder them.
+1. **Tester/BA steps in the ticket.** If the ticket body, a QA comment, or an attached test report gives explicit numbered reproduction steps, use them **verbatim** and cite the source (`per QA comment 2026-07-12` / `per attachments/<tracker>/qa_report.pdf`). Do not "improve" or reorder them.
 2. **You reproduced it yourself.** Otherwise, before writing any step, **actually execute the reproduction** with whatever the environment allows — run the app/stack, drive the UI (browser tooling if available), curl the endpoint with a real token, or run the failing test — and **observe the wrong behaviour first-hand**. Only steps you have watched fail go in §2, each backed by what you observed (response body, screenshot, log line).
 3. **Neither is possible.** No explicit tester/BA steps AND you cannot execute (no runnable env, missing creds, seed data unavailable this run): say so plainly, mark the §2 steps **`⚠️ UNVERIFIED — reconstructed from code reading, not executed`**, and make "confirm these reproduction steps with QA/BA" the first §3 open question.
 
 Reading the code and inferring "this is probably how it fails" is **not** reproduction — code-derived steps presented without the `UNVERIFIED` marker are a defect. Record which source applied; Phase 6 §2 must state it as its provenance line.
 
-**Attachment pass — actually read everything you downloaded.** Before (or alongside) the research passes, go through **every file** under `<ticket-folder>/attachments/` — **recurse into both `clickup/` and `figma/`**. An attachment that was downloaded but never opened contributed nothing.
+**Attachment pass — actually read everything you downloaded.** Before (or alongside) the research passes, go through **every file** under `<ticket-folder>/attachments/` — **recurse into both `<tracker>/` and `figma/`**. An attachment that was downloaded but never opened contributed nothing.
 
-- **Images** — open each one with whatever image-viewing primitive your runtime offers (Claude Code's `Read`, Cursor's image preview, etc.) so you actually *see* them. ClickUp uploads are usually annotated screenshots / error states; Figma renders are usually the target-UI mockup. If your runtime **cannot** render images, say so and fall back to the `attachments.md` captions + any alt text — don't pretend to have seen them.
+- **Images** — open each one with whatever image-viewing primitive your runtime offers (Claude Code's `Read`, Cursor's image preview, etc.) so you actually *see* them. Tracker uploads are usually annotated screenshots / error states; Figma renders are usually the target-UI mockup. If your runtime **cannot** render images, say so and fall back to the `attachments.md` captions + any alt text — don't pretend to have seen them.
 - **Documents** (`.pdf`, `.docx`, `.xlsx`, `.csv`, `.txt`, …) — extract and read their text per **Appendix A.2.1**. These carry the detail the ticket body only gestures at: the recipient matrix, the field mapping, the regulator's template, the acceptance grid. Treat a document's content with the **same weight as the ticket description** — and when it contradicts the ticket, that's a §3 open question, not something you silently reconcile.
 
-Use what you found to ground the Mental model (§1), the §2 reproduction, and the step-by-step edits. When a screenshot, a Figma mockup, or a document drives a decision, **say so explicitly and cite it** (`per attachments/clickup/8f2_recipients.pdf, p.3`) exactly as you'd cite `file.ext:line`. If a document couldn't be parsed, state that in the guide rather than writing around the gap.
+Use what you found to ground the Mental model (§1), the §2 reproduction, and the step-by-step edits. When a screenshot, a Figma mockup, or a document drives a decision, **say so explicitly and cite it** (`per attachments/<tracker>/8f2_recipients.pdf, p.3`) exactly as you'd cite `file.ext:line`. If a document couldn't be parsed, state that in the guide rather than writing around the gap.
 
 **Capture the actual code, not just coordinates.** Returning `File.java:64` is not enough — §5–§7 need the *text* of the lines that change. For every edit site the ticket will touch, the research pass (or you, directly) must **read and quote the surrounding source lines verbatim** so Phase 6 can paste them into a real before/after fenced block. A pass that returns only paths + line numbers has not done its job: it must also return the code excerpt at each site (a few lines of context each side) and, for tests, the excerpt of an existing sibling test to mirror its imports/fixtures/idiom. If you reach Phase 6 without the actual source text in hand, you will be forced to write prose bullets — which are rejected (see the Code-block mandate). Go read the files first.
 
@@ -468,7 +428,7 @@ While the passes run (or between them, if running sequentially), you can read ad
 ## Phase 6 — Write the implementation guide
 
 **Target path:** `<tackle-folder>/implementation-guide.md`
-(default real path: `$HOME/Documents/clickUp/<folder-name>/implementation-guide.md` — `<folder-name>` = `$ARGUMENTS` or `$ARGUMENTS-v<N>` per the round; visible inside the repo via the symlink at `<repo>/<anchor>/tackle/<folder-name>/implementation-guide.md`)
+(default real path: `<ticket-store>/<folder-name>/implementation-guide.md`, the store being `$TICKET_DIR`, else `$HOME/Documents/tickets` (or the legacy `$HOME/Documents/clickUp` when it exists and `$HOME/Documents/tickets` does not) — `<folder-name>` = `$ARGUMENTS` or `$ARGUMENTS-v<N>` per the round; visible inside the repo via the symlink at `<repo>/<anchor>/tackle/<folder-name>/implementation-guide.md`)
 
 **Section structure** — mirror the discovered template if one exists; otherwise use this 11-section skeleton:
 
@@ -493,9 +453,9 @@ While the passes run (or between them, if running sequentially), you can read ad
 - A `Mode:` line — `new` or `review` — right under the goal, with a one-clause reason if it was inferred (e.g. `Mode: review — QA bounced build #123, see comment thread`). This tells the implementer up front whether §2 reproduction applies.
 - The branch name (`Branch: $ARGUMENTS`) right under it.
 - Suggested commit message right under that. **If Phase 1 step 9 recorded a `SPEC BLOCKER`**, replace it (here and in §10) with `⛔ Do not commit yet — SPEC BLOCKER: <check> → <fix>. Fix it, re-run /tackle:spec with the same flags, then commit.`
-- A bottom-of-file note: *"Once the ticket is merged you can delete the whole `$HOME/Documents/clickUp/<folder-name>/` folder (and the `<anchor>/tackle/<folder-name>` symlink inside the repo) — it's a working doc, not a permanent artifact."*
+- A bottom-of-file note: *"Once the ticket is merged you can delete the whole `<ticket-store>/<folder-name>/` folder (and the `<anchor>/tackle/<folder-name>` symlink inside the repo) — it's a working doc, not a permanent artifact."*
 
-**Language.** Write the entire guide in the language resolved from `--lang` (default `en`) — headings, prose, `Why:`/`What:` labels, table headers, manual-test steps, and the `seed.sh` / `seed.sql` comments. Leave untranslated: code, file paths, `file.ext:line` citations, identifiers, CLI commands, SQL, env-var names, branch names, the commit message (it follows the repo's convention), and quoted ClickUp comment text (quote the original, gloss it after if useful). Section numbers stay numeric (§1…§11). `related-tickets.md` and the `attachments.md` digests follow `--lang` too.
+**Language.** Write the entire guide in the language resolved from `--lang` (default `en`) — headings, prose, `Why:`/`What:` labels, table headers, manual-test steps, and the `seed.sh` / `seed.sql` comments. Leave untranslated: code, file paths, `file.ext:line` citations, identifiers, CLI commands, SQL, env-var names, branch names, the commit message (it follows the repo's convention), and quoted ticket comment text (quote the original, gloss it after if useful). Section numbers stay numeric (§1…§11). `related-tickets.md` and the `attachments.md` digests follow `--lang` too.
 
 **Markdown hygiene — the `**` end-of-line trap.** A line that **ends** with a closing `**` and is followed immediately by another line gets glued into the *same paragraph* when rendered, so a bold label swallows the text under it. Whenever a line ends with `**`, put a **blank line** after it before the next content:
 
@@ -516,8 +476,8 @@ The same applies to a bold label that opens a list item or precedes a fenced blo
 - WHY before WHAT in every step. The Why is not a sentence — it's a short paragraph that names the constraint, the gotcha, or the reason the obvious shortcut doesn't work.
 - Always cite `path/to/file.ext:line`. Re-read the file right before writing the snippet to confirm the line number.
 - Match the depth of the discovered template (typically 500+ lines). Don't compress.
-- **Embed every ticket image that informs a step** (a Figma target-UI mockup beside the frontend steps, an annotated ClickUp screenshot or error state in §1, a flow diagram in the mental model). The guide and the attachments live in the **same folder**, so reference them with a path **relative to `<ticket-folder>`** that keeps the source subdir — e.g. `![caption](attachments/figma/<name>)` or `![caption](attachments/clickup/<name>)`. That resolves both on disk and in the IDE through the symlink. Do not leave images download-only: if the ticket had at least one image (ClickUp upload or Figma render), at least the most relevant one must appear in the guide. The only images you may skip are ones with no bearing on any step (e.g. a decorative logo).
-- **Cite the documents too.** A `.pdf` / `.docx` / `.xlsx` that informed a step gets named where it's used (`per attachments/clickup/8f2_recipients.pdf, p.3`), with the sentence or row that mattered quoted inline. Don't paste whole documents into the guide.
+- **Embed every ticket image that informs a step** (a Figma target-UI mockup beside the frontend steps, an annotated tracker screenshot or error state in §1, a flow diagram in the mental model). The guide and the attachments live in the **same folder**, so reference them with a path **relative to `<ticket-folder>`** that keeps the source subdir — e.g. `![caption](attachments/figma/<name>)` or `![caption](attachments/<tracker>/<name>)`. That resolves both on disk and in the IDE through the symlink. Do not leave images download-only: if the ticket had at least one image (tracker upload or Figma render), at least the most relevant one must appear in the guide. The only images you may skip are ones with no bearing on any step (e.g. a decorative logo).
+- **Cite the documents too.** A `.pdf` / `.docx` / `.xlsx` that informed a step gets named where it's used (`per attachments/<tracker>/8f2_recipients.pdf, p.3`), with the sentence or row that mattered quoted inline. Don't paste whole documents into the guide.
 
 ---
 
@@ -603,7 +563,7 @@ Write seed files **only if the guide's §8 concludes that a manual test — or t
 
 **Ground the seed in the Phase 4.5 DB snapshot.** Before writing a single `INSERT`/`UPDATE`, re-check the live tables: which required rows already exist (don't re-seed them), which statuses/values the data actually holds (target those, not assumed ones), and real FK values to reference. A seed written without looking at the running database is guesswork — if Phase 4.5 ended with no DB access, the seed files carry a `# ⚠️ unvalidated against live DB` header instead of silently pretending.
 
-Mirror the shape of the most recent `seed.{sh,sql}` pair found under any existing ticket folder (`${TICKET_DIR:-$HOME/Documents/clickUp}/*/`, or the legacy `$HOME/Documents/tackle/*/`) if one exists. Otherwise:
+Mirror the shape of the most recent `seed.{sh,sql}` pair found under any existing ticket folder (`<ticket-store>/*/`, or the legacy `$HOME/Documents/tackle/*/`) if one exists. Otherwise:
 
 - `<tackle-folder>/seed.sh`:
   - `#!/usr/bin/env bash` + `set -euo pipefail`.
@@ -643,15 +603,15 @@ Do **NOT** apply edits to any source file. Do **NOT** `git add`, `git commit`, o
 
 ---
 
-## Appendix A — API cookbook: pulling attachments out of ClickUp and Figma
+## Appendix A — API cookbook: pulling attachments out of the tracker and Figma
 
-Phase 2 tells you *what* to download. This appendix tells you *how*, because both APIs have quiet failure modes that produce a file on disk which is **not** what you asked for. It covers **every attachment type** — images, PDFs, Word/Excel documents, CSVs, archives — not just screenshots. **Every call here is a GET. Never POST/PUT/DELETE.**
+Phase 2 tells you *what* to download. This appendix (with the tracker's section of `references/trackers.md`) tells you *how*, because these APIs have quiet failure modes that produce a file on disk which is **not** what you asked for. It covers **every attachment type** — images, PDFs, Word/Excel documents, CSVs, archives — not just screenshots. **Every call here is a GET. Never POST/PUT/DELETE.**
 
 ### A.1 — Golden rule: verify every download
 
 > **Maintainer note — never write a bare dollar-digit in this file.** The harness replaces dollar-zero, dollar-one, dollar-two… with the words typed after `/tackle:spec` before the agent reads it, which silently corrupts shell and awk snippets. Shell positionals are written in brace form (`${1:?…}`, `${3:-doc}`), awk's whole-record as `$(0)`.
 
-A `curl` that exits `0` proves nothing. ClickUp hands back an HTML login page and Figma hands back a JSON error body — both land as a "successful" file. After **every** download, check it. For images, assert the MIME type; for documents, assert it is non-empty and **not** an HTML error page:
+A `curl` that exits `0` proves nothing. Trackers hand back an HTML login page and Figma hands back a JSON error body — both land as a "successful" file. After **every** download, check it. For images, assert the MIME type; for documents, assert it is non-empty and **not** an HTML error page:
 
 ```bash
 verify_image() {                       # usage: verify_image <path>
@@ -676,41 +636,9 @@ verify_download() {                    # usage: verify_download <path>  — for 
 
 A failed verification is a one-line `⚠️` warning and you move on. **A missing attachment never aborts the run** — the guide degrades to the `attachments.md` caption plus an explicit "not retrieved" note.
 
-### A.2 — ClickUp attachments (images **and** documents)
+### A.2 — Tracker attachments (images **and** documents)
 
-**Where images hide.** Two places, and most agents only find the first:
-
-1. `task.attachments[]` — the task's own uploads (from the step-2 task-body call).
-2. **Inside comments.** `comment_text` is a *flattened string* and **silently drops images**. The images live in the structured `comment[]` array, in blocks with an `attachment` / `image` type. Parse the raw comment JSON, not `comment_text`:
-
-```bash
-curl -s -H "Authorization: $CLICKUP_API_KEY" \
-  "https://api.clickup.com/api/v2/task/$ARGUMENTS/comment?custom_task_ids=true&team_id=$CLICKUP_TEAM_ID" \
-| python3 -c '
-import json, sys
-for c in json.load(sys.stdin).get("comments", []):
-    for blk in c.get("comment", []):
-        att = blk.get("attachment") or {}
-        if att.get("url"):
-            print(c["user"]["username"], att.get("id",""), att.get("title",""), att["url"], sep="\t")
-'
-```
-
-**Downloading.** The `url` / `thumbnail_large` fields are usually **pre-signed storage links**, not API endpoints. That means:
-
-- **Follow redirects** (`-L`) — the first response is a 302.
-- **Send the token, but be ready to retry without it.** Some pre-signed S3 URLs reject an unexpected `Authorization` header with a `403 SignatureDoesNotMatch`. Try authenticated first (it's needed for `attachments.clickup.com`), then retry bare:
-
-```bash
-dl_clickup() {                          # usage: dl_clickup <url> <dest> [image|doc]
-  local url="${1:?url}" dest="${2:?dest}" kind="${3:-doc}" check
-  [ "$kind" = image ] && check=verify_image || check=verify_download
-  [ -f "$dest" ] && return 0            # idempotent: never re-download (Phase 2 rule)
-  curl -sL -H "Authorization: $CLICKUP_API_KEY" -o "$dest" "$url" && "$check" "$dest" && return 0
-  curl -sL -o "$dest" "$url" && "$check" "$dest" && return 0        # retry unauthenticated
-  echo "⚠️  ClickUp download failed: $url"; return 1
-}
-```
+**Where attachments hide** and **how to download them** depend on the tracker — see its section of `references/trackers.md` (for example: ClickUp comment images exist only in the structured `comment[]` array, Jira inline images are `!name.png!` references to the attachment list, GitHub / GitLab / Linear files are links inside the markdown that need the token on private projects). Download with `dl_ticket_file` (`references/trackers.md` §5): it follows redirects, retries without the auth header for pre-signed URLs, and runs the A.1 verification.
 
 - **Download every attachment, not just images.** A ticket's real spec is often a `.pdf`, `.docx`, `.xlsx`, or `.csv` — an acceptance matrix, a regulator's template, a mapping table. Skipping them means writing the guide blind. Route by `mimetype` / extension:
   - **Images** (`image/*`, `.png .jpg .jpeg .gif .webp .svg`) → `verify_image`, then embed in the guide.
@@ -718,8 +646,8 @@ dl_clickup() {                          # usage: dl_clickup <url> <dest> [image|
   - **Spreadsheets / data** (`.xlsx .xls .ods .csv .tsv .json .xml`) → download, then read the sheet/rows. These usually hold the exact field mapping or status list the ticket references in passing.
   - **Archives** (`.zip`) → download, list the entries, and extract only what looks relevant (`unzip -l`, then `unzip -j`). Do not blindly expand a large archive.
   - **Anything else** (binaries, `.mp4`, unknown types) → download only if small, otherwise record the link in `attachments.md` and warn in one line.
-- For a **document**, `thumbnail_large` is a preview image, **not the file**. Always take `url` for non-images; `thumbnail_large` is for screenshots only.
-- **Name files `{id}_{title}`** with spaces → underscores, preserving the original extension. The `id` prefix is what keeps two `screenshot.png` (or two `spec.pdf`) uploads from colliding.
+- For a **document**, a thumbnail / preview URL is a picture, **not the file**. Always take the real file URL for non-images; previews are for screenshots only.
+- **Name files `{id}_{name}`** (per the adapter) with spaces → underscores, preserving the original extension. The `id` prefix is what keeps two `screenshot.png` (or two `spec.pdf`) uploads from colliding.
 - **A download that fails, or a document you cannot parse, is a `⚠️` warning — never an abort.** Say so explicitly in `attachments.md` (`⚠️ not parsed — read it manually`) so the user knows the guide was written without it.
 
 ### A.2.1 — Reading the documents you downloaded
@@ -737,7 +665,7 @@ Downloading is half the job: an unread PDF informs nothing. After each non-image
 
 Keep a **short digest** of each document in `attachments.md` under its table row — what it contains and what it settles (e.g. *"3-page PDF: the recipient matrix. Confirms `AUDITOR` also receives the report — the ticket body never says so."*). If a document **contradicts** the ticket body, that is a §3 open question, and you cite the document the way you cite code. Do not paste an entire document into the guide; cite it and quote the lines that matter.
 
-**Errors you will actually see:** `401` / `OAUTH_*` → bad `$CLICKUP_API_KEY`, stop and tell the user. `Task not found` in an `err` field → the ref was a numeric internal id, retry once **without** `custom_task_ids`/`team_id`. `429` → back off (see A.4).
+**Errors you will actually see:** `401` → bad tracker credentials, stop and tell the user which variable to fix; `404` on a ticket that exists → no permission on its project, or a wrong id form (see the adapter's notes); `429` → back off (see A.4).
 
 ### A.3 — Figma renders
 
@@ -793,7 +721,7 @@ for node, url in r["images"].items():
 
 ### A.4 — Rate limits and politeness
 
-Both APIs return **`429 Too Many Requests`**. Retry at most **3** times with exponential backoff (1s, 2s, 4s) and honour a `Retry-After` header if present. Prefer **one batched call** (Figma: many `ids`; ClickUp: one comment fetch) over a loop of single calls. If a batch still 429s, degrade to recording links in `attachments.md` and warn — never spin.
+The tracker and Figma APIs return **`429 Too Many Requests`**. Retry at most **3** times with exponential backoff (1s, 2s, 4s) and honour a `Retry-After` header if present. Prefer **one batched call** (Figma: many `ids`; the tracker: one call returning many fields) over a loop of single calls. If a batch still 429s, degrade to recording links in `attachments.md` and warn — never spin.
 
 ---
 

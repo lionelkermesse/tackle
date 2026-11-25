@@ -11,7 +11,7 @@ You have been invoked with: **`$ARGUMENTS`**
 Reviews code that someone (often `tackle:impl`, or a colleague) wrote for a ticket. The result is a **local file** the user reads; what gets posted, if anything, is the user's decision.
 
 **Sibling files** (paths relative to this skill's directory — your runtime tells you where that is):
-- `../spec/SKILL.md` — ticket-folder, round, symlink and ClickUp-fetch conventions. Read only the section this file points at.
+- `../spec/SKILL.md` — ticket-folder, round, symlink and ticket-fetch conventions (the tracker adapters are in `../../references/trackers.md`). Read only the section this file points at.
 - `../../references/context-budget.md` — the inline-or-delegate decision. **Read it in full before Phase 3.**
 
 **If that file cannot be read:** window `W` = `--context`, else what the runtime states, else `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, else **128000 — never assume more**. Inline only when the whole job fits in 60% of `W`.
@@ -27,7 +27,7 @@ AI-agnostic: *subagent* means whatever your runtime offers (Claude Code `Agent`,
 | Target | positional | **required** — MR/PR number (`12`, `!12`, `#12`), a branch name, or a ticket ref (its newest round branch) |
 | Base branch | `--base=` | the MR/PR target branch; for a branch target, tackle:spec Phase 1 step 6 detection |
 | Ticket | `--ticket=` | first `[A-Z][A-Z0-9]+-[0-9]+` in the branch name, else in the MR title |
-| Ticket store | `--ticket-dir=` | `$TICKET_DIR`, else `$HOME/Documents/clickUp` |
+| Ticket store | `--ticket-dir=` | `$TICKET_DIR`, else `$HOME/Documents/tickets` (or the legacy `$HOME/Documents/clickUp` when only that one exists) |
 | Languages | `--lang=` | `en`. A comma list writes one file per language, same content. Standing user instructions that ask for more languages win. |
 | Depth | `--depth=` | `normal`. `quick` = HIGH+ only, no verify pass. `deep` = every finding verified by a second reader, plus `--build`. |
 | Build | `--build` | off — when on, compile and run the tests touched by the diff (log rule) |

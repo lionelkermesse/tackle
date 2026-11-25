@@ -8,7 +8,7 @@
 - a **remediation checklist** (English; French copy with `--lang=en,fr`) whose every item is an **executable check**, so anyone can verify at any time — locally or in CI — which findings are fixed;
 - an **evidence folder** (test logs, token scan, probe results, verification logs).
 
-It never modifies the audited code, never commits, never pushes, never posts anything to GitLab, ClickUp or any other service.
+It never modifies the audited code, never commits, never pushes, never posts anything to the code forge, the ticket tracker or any other service.
 
 ## 2. How a run is organised
 

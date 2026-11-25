@@ -70,7 +70,7 @@ Strip every `--flag` **first**, then read the positional token.
    - **absent** → the current repo (`git rev-parse --show-toplevel`); not in a repo → stop with the usage line.
 2. **`--branch=<branch|tag|sha>`** (aliases `--ref=`, `-b <branch>`) — the branch to audit, for **any** target type. Resolved as `origin/<branch>` after `git fetch` (a tag or sha is accepted too). Not resolvable → **stop and list the closest matches** (`git branch -r --list '*<branch>*'`); never fall back silently. Default: clone → remote default branch (`origin/HEAD`); local path → current checkout, audited as-is.
 3. **`--ticket=<REF>`** — output folder name (`^[A-Za-z0-9._#-]+$`). Default `SECAUDIT-<repo-name>`.
-4. **`--ticket-dir=<path>`** — parent of the output folder: flag → `$TICKET_DIR` → `$HOME/Documents/clickUp`.
+4. **`--ticket-dir=<path>`** — parent of the output folder: flag → `$TICKET_DIR` → `$HOME/Documents/tickets` (or the legacy `$HOME/Documents/clickUp` when only that one exists).
 5. **`--workdir=<path>`** — where clones/worktrees live: flag → `$SECAUDIT_WORKDIR` → `$HOME/Documents/secaudit/clones`.
 6. **`--scope=<module,...>`** — restrict to some modules. Default: all. Out-of-scope modules are reported `NOT AUDITED`.
 7. **`--tests=all|security|none`** — `all` (default) runs every suite; `security` only the security/architecture tests found in Phase 4; `none` skips execution (TS/AR verdicts capped at unverified).
@@ -84,7 +84,7 @@ Strip every `--flag` **first**, then read the positional token.
 | Target | current repo |
 | `--branch` | clone: remote default branch · local path: current checkout |
 | `--ticket` | folder `SECAUDIT-<repo-name>` |
-| `--ticket-dir` | `$TICKET_DIR`, else `$HOME/Documents/clickUp` |
+| `--ticket-dir` | `$TICKET_DIR`, else `$HOME/Documents/tickets` (legacy `$HOME/Documents/clickUp` when only that one exists) |
 | `--workdir` | `$SECAUDIT_WORKDIR`, else `$HOME/Documents/secaudit/clones` |
 | `--scope` | all modules |
 | `--tests` | `all` |
@@ -103,7 +103,7 @@ Strip every `--flag` **first**, then read the positional token.
 
 1. **Never edit the audited source.** Write only into `<out>`. Endpoint lists, probe output, test logs → `<out>/evidence/`.
    **Keep the deliverable light:** no plain file in `<out>` above 1 MB. Runtime logs of services you start (Phase 7) go to the temp dir `${TMPDIR:-/tmp}/tackle:secaudit-<out-folder-name>/` — throwaway, **never** in `<out>` or any permanent folder; quote only the relevant lines in a finding. Tool outputs that can be huge (`yarn audit --json`, dependency reports) → save a summary (`--summary`, counts, the HIGH/CRITICAL entries) instead of the raw dump. `state.py compact` enforces it before the gate.
-2. **Read-only on every remote.** Allowed: `git clone`, `git fetch`, `git worktree add`, `git checkout` **inside a clone or worktree this skill created**. Never commit, push, open MRs/issues, comment on GitLab/ClickUp, or change any remote setting. In the user's own checkout: no checkout, no stash, no reset.
+2. **Read-only on every remote.** Allowed: `git clone`, `git fetch`, `git worktree add`, `git checkout` **inside a clone or worktree this skill created**. Never commit, push, open MRs/issues, comment on the forge or the ticket tracker, or change any remote setting. In the user's own checkout: no checkout, no stash, no reset.
 3. **Never probe anything but localhost** unless the user gave written authorization for that exact host in this session (then `SECAUDIT_ALLOW_REMOTE=1`). Never staging or production. No brute force, no DoS, no data-destroying requests.
 4. **Never write a secret in full** — not in messages, state, or report. Mask as `abcd…(len 64)`. JWTs: location + fingerprint + claims only (`jwt_scan.py` output).
 5. **Evidence from this run** for every claim: `path/File.ext:line` re-read from disk, a fenced excerpt, a test log, or a probe result. A result you did not execute may not appear as a result.

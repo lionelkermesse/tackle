@@ -25,7 +25,7 @@ This skill is AI-agnostic: it names no assistant-specific tool as a requirement.
 | Parameter | Flag | Default |
 |---|---|---|
 | Ticket | positional | **required** — a ref (`PROJ-1234`) or a folder name (`PROJ-1234-v2`) |
-| Ticket store | `--ticket-dir=` | `$TICKET_DIR`, else `$HOME/Documents/clickUp` (same resolution as tackle:spec Phase 2, but never prompts) |
+| Ticket store | `--ticket-dir=` | `$TICKET_DIR`, else `$HOME/Documents/tickets` (or the legacy `$HOME/Documents/clickUp` when only that one exists) (same resolution as tackle:spec Phase 2, but never prompts) |
 | Window | `--context=` | measured per `context-budget.md` §1 |
 | Scope | `--only=§5\|§6\|§7` | all of §5, §6, §7 |
 | Strategy | `--strategy=` | `auto` (decided by `context-budget.md` §3) |
@@ -77,7 +77,7 @@ Plan: <filled in by the context plan below>
 
 `L<n>` is the heading's line number, so a step is read with offset = that line, limit = distance to the next heading.
 
-**Context plan.** Apply `context-budget.md`: measure `W`, estimate `E` from the unticked steps, decide **inline / delegate / checkpointed-inline**, and write the one-line plan on the `Plan:` line and in chat. Batches for delegation follow guide order and never split a section's build line from its last step.
+**Context plan.** Apply `context-budget.md`: measure `W`, estimate `E` from the unticked steps, decide **inline (3a) / delegate (3b) / checkpointed-inline (3c)**, and write the one-line plan on the `Plan:` line and in chat. Batches for delegation follow guide order and never split a section's build line from its last step.
 
 ## Phase 3 — Apply
 
