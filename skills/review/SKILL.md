@@ -1,7 +1,7 @@
 ---
 name: review
-description: Review a merge/pull request or a branch against its ticket, locally and read-only — splits large diffs into shards sized to the model's context window (inline or subagents), verifies every finding against the code, and writes the review with a fix snippet per finding into the ticket folder. Never posts to the forge.
-argument-hint: "<MR/PR number | branch | TICKET-REF> [--base=<branch>] [--ticket=<REF>] [--ticket-dir=<path>] [--lang=en[,fr,…]] [--depth=quick|normal|deep] [--build] [--context=<tokens>]"
+description: Review a merge/pull request or a branch against its ticket, locally and read-only — splits large diffs into shards sized to the model's context window (inline or subagents), verifies every finding against the code, and writes the review with a fix snippet per finding into the ticket folder. Posts to the MR/PR only with `--post`, after showing what will be posted and getting the user's confirmation.
+argument-hint: "<MR/PR number | branch | TICKET-REF> [--base=<branch>] [--ticket=<REF>] [--ticket-dir=<path>] [--lang=en[,fr,…]] [--depth=quick|normal|deep] [--build] [--post[=summary|inline]] [--context=<tokens>]"
 ---
 
 # /tackle:review — Local, context-safe code review
@@ -28,15 +28,16 @@ AI-agnostic: *subagent* means whatever your runtime offers (Claude Code `Agent`,
 | Base branch | `--base=` | the MR/PR target branch; for a branch target, tackle:spec Phase 1 step 6 detection |
 | Ticket | `--ticket=` | first `[A-Z][A-Z0-9]+-[0-9]+` in the branch name, else in the MR title |
 | Ticket store | `--ticket-dir=` | `$TICKET_DIR`, else `$HOME/Documents/tickets` (or the legacy `$HOME/Documents/clickUp` when only that one exists) |
-| Languages | `--lang=` | `en`. A comma list writes one file per language, same content. Standing user instructions that ask for more languages win. |
+| Languages | `--lang=` | `en` only. `--lang=<code>[,<code>…]` (e.g. `--lang=fr`, `--lang=en,fr`) writes **exactly** one file per listed language, same content — no more, no fewer. Never add a language that was not passed. |
 | Depth | `--depth=` | `normal`. `quick` = HIGH+ only, no verify pass. `deep` = every finding verified by a second reader, plus `--build`. |
 | Build | `--build` | off — when on, compile and run the tests touched by the diff (log rule) |
 | Window | `--context=` | measured per `context-budget.md` §1 |
+| Post | `--post[=summary\|inline]` | **off — the review is only written to file.** `--post` = `--post=inline`: after the file is written, also publish the review on the MR/PR (Phase 7). `summary` = one comment holding the whole review; `inline` = one comment per finding on its line, plus a summary comment. Only for an MR/PR target. |
 
 ## Hard rules
 
 1. **Read-only everywhere.** No source edits, no `git add/commit/push/checkout/rebase`. Fetching (`git fetch`) is fine. Review the diff through `origin/...` refs, never by switching the user's branch.
-2. **Never write to the forge or the tracker.** No MR/PR comment, note, approval, label, thread resolution, ticket comment or status change. Read-only CLI/API calls only (`glab mr view`, `gh pr view`, HTTP GET).
+2. **Never write to the forge or the tracker — except comments under `--post`.** Without `--post`: no MR/PR comment, note, approval, label, thread resolution, ticket comment or status change; read-only CLI/API calls only (`glab mr view`, `gh pr view`, HTTP GET). With `--post`: comments on that one MR/PR only, after explicit confirmation (Phase 7) — still never an approval, a "request changes", a label, a thread resolution, a merge, or anything on the ticket tracker.
 3. **Every finding carries a fix.** Cite `path:line`, explain the defect in 1–3 sentences (what breaks, for whom), and give a concrete before/after snippet or diff of the fix, read from the real code. A finding without a fix is not finished.
 4. **Only verified findings are reported as findings.** Anything you could not confirm in the code goes under "Unverified" with what would confirm it.
 5. **Code, paths, identifiers stay untranslated** in every language file. Prose is natural in each language (no mixed-language sentences).
@@ -53,7 +54,7 @@ AI-agnostic: *subagent* means whatever your runtime offers (Claude Code `Agent`,
 6. **Ticket context** (feeds spec-conformance): use `<folder>/<REF>.md`, `comments.md`, `implementation-guide.md` if present. Missing and the tracker is reachable → fetch read-only per tackle:spec Phase 2. Unreachable → continue with the MR description, and say so in the report header.
 7. **Previous round:** a `review-*.md` in an earlier round folder → read its findings; the report states for each whether it is now fixed.
 
-Output file: `<folder>/review-MR<n>.<lang>.md` (MR/PR target) or `<folder>/review-<branch>.<lang>.md`.
+Output file, one per `--lang` language: `<folder>/review-MR<n>.<lang>.md` (MR/PR target) or `<folder>/review-<branch>.<lang>.md`. Without `--lang`, only the `.en.md` file is written.
 
 ## Phase 2 — Inventory
 
@@ -95,7 +96,7 @@ Tick the shard in `review-progress.md` when its results are stored. Keep worker 
 
 ## Phase 6 — Write the review
 
-One file per language, same content. Mirror an earlier `review-*.md` in the ticket store if one exists (tone and layout); otherwise:
+Exactly one file per language of `--lang` (default: only `review-….en.md`), same content in each. Mirror an earlier `review-*.md` in the ticket store if one exists (tone and layout); otherwise:
 
 ~~~markdown
 # Review — MR !<n> `<source>` → `<target>` (<depth>)
@@ -133,4 +134,18 @@ Ticket: <REF> (<context used: ticket cache / MR description only>) · Plan: <con
 <skimmed files, things not run (build/tests/UI), anything out of scope>
 ~~~
 
-Then in chat: the summary table, the file paths, and the snippet of each CRITICAL/HIGH finding. Remind the user nothing was posted. Delete `review-progress.md` and `review-shards.md` once the report is written.
+Then in chat: the summary table, the file paths, and the snippet of each CRITICAL/HIGH finding. Delete `review-progress.md` and `review-shards.md` once the report is written. Without `--post`, remind the user nothing was posted and stop here.
+
+## Phase 7 — Post to the MR/PR (`--post` only)
+
+Skipped without `--post`, or when the target is a branch or ticket with no open MR/PR (say so).
+
+1. **Language** — post the content of the **first** `--lang` language (default `en`).
+2. **What gets posted** — only verified findings (never the "Unverified" section), each with its severity, `path:line`, the why and the fix snippet. `summary`: one comment = the report's title line, summary table, findings and "Not covered". `inline`: one comment per finding anchored on its line, plus one summary comment (title, table, findings that could not be anchored, "Not covered"). A finding whose line is **not part of the diff** cannot be anchored: it goes into the summary comment.
+3. **Preview and confirm — every time.** Show the user the exact comments that will be posted (count, target MR/PR with its URL, the anchored `path:line` list, the summary body) and ask for an explicit yes with your runtime's question primitive. No yes → post nothing and stop. A confirmation from an earlier run, an earlier MR or a subagent does not count.
+4. **Post** with the forge CLI of the target, as **comments only**:
+   - **GitHub** — summary: `gh pr comment <n> --body-file <file>`. Inline: one review with event `COMMENT` (never `APPROVE` / `REQUEST_CHANGES`): `gh api repos/<o>/<r>/pulls/<n>/reviews -X POST --input <json>` with `{"commit_id": "<head sha>", "event": "COMMENT", "body": "<summary>", "comments": [{"path": "...", "line": <n>, "side": "RIGHT", "body": "..."}]}`.
+   - **GitLab** — summary: `glab mr note <n> --message "$(cat <file>)"`. Inline: one discussion per finding, `glab api projects/<id>/merge_requests/<iid>/discussions -X POST` with `body` and `position[position_type]=text`, `position[base_sha]`, `position[start_sha]`, `position[head_sha]` (from the MR's `diff_refs`), `position[new_path]`, `position[new_line]`.
+   - **Other forges** — `summary` through their CLI/API comment call if one exists; otherwise tell the user it is not supported and keep the file.
+5. **Report** — the URL of each posted comment or review, and anything that failed (a failed inline anchor falls back into the summary comment; never retry in a loop). Never edit or delete comments afterwards unless the user asks.
+

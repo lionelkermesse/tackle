@@ -10,7 +10,7 @@ The skills are plain Markdown and name no assistant-specific tool as a requireme
 |---|---|---|
 | `/tackle:spec <REF> [new\|review]` | Fetches the ticket from its tracker (ClickUp, Jira, GitHub, GitLab, Azure DevOps, Linear, YouTrack, or a local file), analyses the codebase and writes a step-by-step `implementation-guide.md` (Why → What, before/after code blocks, tests, manual test plan, commit message). Creates the ticket branch. | No |
 | `/tackle:impl <REF>` | Applies that guide step by step, builds, runs the tests and reports what is left. Resumes from `progress.md` after a crash. | **Yes** — never commits |
-| `/tackle:review <MR\|branch\|REF>` | Reviews a merge/pull request or branch against its ticket. Every finding comes with a fix snippet. Writes `review-MR<n>.<lang>.md`. Never posts to the forge. | No |
+| `/tackle:review <MR\|branch\|REF>` | Reviews a merge/pull request or branch against its ticket. Every finding comes with a fix snippet. Writes `review-MR<n>.<lang>.md`. Writes to file by default; `--post` also publishes it on the MR/PR as comments, after a preview and your confirmation. | No |
 | `/tackle:analyse <REF>` | Audits how complete and correct an implementation is: spec items, timeline, test pyramid, live UI walk, hours remaining, open questions. Writes `analysis-report.md`. Also reached through `/tackle:spec <REF> analyse`. | No |
 | `/tackle:secaudit [repo] [-b branch]` | Security audit of a repository of any stack (Java/Kotlin, Node/TypeScript, Python, .NET, Go, Ruby, PHP; React/Angular/Vue/Svelte; any OAuth/OIDC identity provider) against 155 controls mapped to OWASP Top 10, OWASP API Security Top 10, ASVS and CWE: attack-surface inventory, test runs, optional live probing, a report with a fix and a test per flaw, and `--verify` to re-check a fix branch. | No |
 
@@ -92,6 +92,8 @@ Manual alternative for Claude Code only: `ln -s ~/.local/share/tackle ~/.claude/
 }
 ```
 
+opencode also loads skills from `~/.claude/skills`, so with the Claude Code plugin installed it lists tackle twice (`spec`, `impl`… and `tackle-spec`, `tackle-impl`…). Both work. To keep only the `tackle-*` ones, set `export OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1` — note that it hides every Claude Code skill from opencode.
+
 Linux, macOS and WSL. Native Windows is not supported.
 
 ## Requirements
@@ -120,6 +122,7 @@ Every call to the ticket tracker, Figma and the forge is read-only (HTTP GET; fo
 | `--base-branch=<branch>` / `--base=` | spec, analyse / review | Base branch instead of auto-detection |
 | `--context=<tokens>` | impl, review, analyse, secaudit | Override the measured window (`128k`, `1m`) |
 | `--depth=quick\|normal\|deep` | review | How hard to verify findings |
+| `--post[=summary\|inline]` | review | Also publish the review on the MR/PR (comments only, never approve; preview + confirmation first). Default: file only |
 | `--levels=unit,it,ui` | analyse | Which test levels to run |
 | `--spec[=openspec\|speckit]` | spec, analyse | Use an OpenSpec / Spec Kit setup present in the repo |
 
