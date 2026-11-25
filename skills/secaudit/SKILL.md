@@ -1,5 +1,5 @@
 ---
-name: tackle-secaudit
+name: secaudit
 description: Use when asked to audit an application or git repository of any stack (Java/Kotlin Spring, Quarkus, Node/Express/NestJS/Next.js, Python Django/Flask/FastAPI, .NET, Go, Rails, PHP; React/Angular/Vue/Svelte frontends) for security flaws against OWASP Top 10, OWASP API Security Top 10, ASVS and CWE — identity provider / OAuth / OIDC configuration, endpoints reachable without authentication, token validation, leaked tokens and secrets, missing authorization and IDOR, injection, XSS, CORS/CSRF, headers, cryptography, dependencies, exposed management endpoints, missing security or architecture tests — when given a git URL or project path and a branch to clone and security-test, when resuming an interrupted security audit, when re-checking whether reported security findings have been fixed, or on /tackle:secaudit.
 ---
 

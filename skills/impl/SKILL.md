@@ -1,5 +1,5 @@
 ---
-name: tackle-impl
+name: impl
 description: Apply an implementation guide written by tackle:spec — step by step, with a resumable checkpoint, choosing by itself between one inline pass and fresh subagents sized to the model's context window. Use when asked to "execute / apply / implement the guide" of a ticket.
 argument-hint: "<TICKET-REF | ticket-folder-name> [--ticket-dir=<path>] [--context=<tokens>] [--only=§5|§6|§7] [--strategy=auto|inline|delegate]"
 ---

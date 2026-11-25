@@ -1,5 +1,5 @@
 ---
-name: tackle-spec
+name: spec
 description: Deep-analyze a ticket and produce a novice-friendly per-ticket implementation guide (+ branch, + seed files). WHY-then-WHAT, no source edits applied. Handles new-implementation and review-failed tickets (reproduce-first); `analyse` hands off to tackle:analyse.
 argument-hint: "<TICKET-REF e.g. PROJ-1234> [mode: auto (default) | new | review | analyse] [--ticket-dir=<path>] [--lang=<code>] [--base-branch=<branch>] [--spec[=openspec|speckit] | --openspec | --speckit]"
 ---
