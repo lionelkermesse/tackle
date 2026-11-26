@@ -1,6 +1,6 @@
 # Context budget — inline or delegate?
 
-Shared by `tackle:impl` and `tackle:review`. Decide **once, before the heavy work**, whether the job fits in your own context window or must be split across subagents. Never assume a fixed window size: measure it.
+Shared by `tackle:spec`, `tackle:impl`, `tackle:review` and `tackle:analyse`. Decide **once, before the heavy work**, whether the job fits in your own context window or must be split across subagents. Never assume a fixed window size: measure it.
 
 ## 1. Find your window `W` (tokens)
 
@@ -20,6 +20,7 @@ Rough rule: **1 token ≈ 4 bytes** of code or markdown (`wc -c`).
 | Job | Estimate |
 |---|---|
 | impl | bytes of the guide sections still to apply ÷ 4 **+ 4k per step** (source reads + edit) **+ 3k per build/test run** |
+| spec | 30k for Phases 1–4.5 **+ 25k per research unit** **+ 8k per guide part + 2k per §5–§7 step** **+ 15k audit** (only the units still unticked) |
 | review | bytes of `git diff -U10` ÷ 4 **+ 2k per changed file** (surrounding reads) **+ 1k per expected finding** (≈ 1 per 100 changed lines) |
 
 Add what you already used `U` (your runtime may report it; otherwise assume 30k).

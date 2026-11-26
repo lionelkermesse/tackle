@@ -11,7 +11,7 @@ You have been invoked with: **`$ARGUMENTS`**
 `tackle:spec` writes the guide; this skill applies it. It is the **only** tackle skill that edits source files. It never commits.
 
 **Sibling files** (paths relative to this skill's directory — your runtime tells you where that is):
-- `../spec/SKILL.md` — owns the ticket-folder, round, branch and guide-format conventions. Read only the section you need when this file points at it.
+- `../spec/SKILL.md` — owns the ticket-folder, round, branch and guide-format conventions. It is a router: the phase this file points at lives in `../spec/phases/` (its phase table says which file). Read only that file.
 - `../../references/context-budget.md` — the inline-or-delegate decision. **Read it in full before Phase 2.**
 
 **If that file cannot be read:** window `W` = `--context`, else what the runtime states, else `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, else **128000 — never assume more**. Inline only when the whole job fits in 60% of `W`.
@@ -126,6 +126,7 @@ Same loop as 3a, watching your context: at ~70% of `W` stop with: *"Progress sav
 2. `git status --short` — list changed files; flag any AI/tooling file that should never be committed.
 3. Final report (chat, ≤ 25 lines):
    - Plan used, steps done / BLOCKED / deviations (one line each).
+   - Requirements: when `<folder>/requirements.md` exists, the `R<n>` whose every `Covers:` step is ticked, and those left with a BLOCKED step (`grep -nE '^### R|Covers:'` — never read the guide in full for it).
    - Build and test results.
    - What is left for the user: §2 reproduction re-check (review mode), §8 seed timing, §9 manual tests, §3 open questions still open.
    - The commit message from guide §10 — or the `SPEC BLOCKER` line instead.

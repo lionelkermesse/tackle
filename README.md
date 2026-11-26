@@ -8,7 +8,7 @@ The skills are plain Markdown and name no assistant-specific tool as a requireme
 
 | Command | What it does | Edits code? |
 |---|---|---|
-| `/tackle:spec <REF> [new\|review]` | Fetches the ticket from its tracker (ClickUp, Jira, GitHub, GitLab, Azure DevOps, Linear, YouTrack, or a local file), analyses the codebase and writes a step-by-step `implementation-guide.md` (Why → What, before/after code blocks, tests, manual test plan, commit message). Creates the ticket branch. | No |
+| `/tackle:spec <REF> [new\|review]` | Fetches the ticket from its tracker (ClickUp, Jira, GitHub, GitLab, Azure DevOps, Linear, YouTrack, or a local file), analyses the codebase and writes a step-by-step `implementation-guide.md` (Why → What, before/after code blocks, tests, manual test plan, commit message), plus numbered `requirements.md` and `questions.md`. Creates the ticket branch. Resumes from `spec-progress.md` after an interrupt or a compaction. | No |
 | `/tackle:impl <REF>` | Applies that guide step by step, builds, runs the tests and reports what is left. Resumes from `progress.md` after a crash. | **Yes** — never commits |
 | `/tackle:review <MR\|branch\|REF>` | Reviews a merge/pull request or branch against its ticket. Every finding comes with a fix snippet. Writes `review-MR<n>.<lang>.md`. Writes to file by default; `--post` also publishes it on the MR/PR as comments, after a preview and your confirmation. | No |
 | `/tackle:analyse <REF>` | Audits how complete and correct an implementation is: spec items, timeline, test pyramid, live UI walk, hours remaining, open questions. Writes `analysis-report.md`. Also reached through `/tackle:spec <REF> analyse`. | No |
@@ -18,7 +18,16 @@ Typical flow: `spec` → `impl` → `review` → you commit. Use `analyse` when 
 
 ## Context-window aware
 
-`impl`, `review`, `analyse` and `secaudit` measure the model's context window before the heavy work (from `--context=`, the runtime, or the env, defaulting to 128k) and estimate the size of the job. A job that fits runs in one pass. A bigger one is split across fresh subagents sized to the window, with checkpoints in the ticket folder so nothing is lost if one dies. The rules are in [`references/context-budget.md`](references/context-budget.md).
+`spec`, `impl`, `review`, `analyse` and `secaudit` measure the model's context window before the heavy work (from `--context=`, the runtime, or the env, defaulting to 128k) and estimate the size of the job. A job that fits runs in one pass. A bigger one is split across fresh subagents sized to the window, with checkpoints in the ticket folder so nothing is lost if one dies. The rules are in [`references/context-budget.md`](references/context-budget.md).
+
+## Resuming `spec`
+
+`spec` writes each phase's result to the ticket folder before going on, the way OpenSpec and Spec Kit keep their state in files: `context.md`, `db.md`, `requirements.md` (R1…Rn with GIVEN/WHEN/THEN), `research/*.md` (verbatim code at every edit site), `questions.md`, then the guide one part at a time in `guide-parts/` and the check results in `audit.md`. `spec-progress.md` ticks each one. Interrupt it, compact, or let a worker die, then run the same command again: it continues at the first unticked line without asking again what it already decided.
+
+- A new comment or attachment does not restart the work: the requirements are updated in place, and only the guide parts that cover a changed requirement are rewritten.
+- Fill the `Answer:` lines of `questions.md` and re-run to update the guide with your answers. `--clarify` asks the top 5 questions up front instead.
+- `--redo=<phase>` redoes one phase onward; `--restart` redoes everything (the downloaded ticket is kept).
+- Every guide step and test carries `Covers: R<n>`; the audit fails when a requirement has no step or no test. `impl`, `review` and `analyse` read `requirements.md` too.
 
 ## Where things go
 
@@ -35,7 +44,8 @@ tackle/
 │   ├── context-budget.md
 │   └── trackers.md
 └── skills/
-    ├── spec/SKILL.md
+    ├── spec/                  SKILL.md (router), appendix-api.md,
+    │                          phases/01-discover … 08-finish.md (8 files)
     ├── impl/SKILL.md
     ├── review/SKILL.md
     ├── analyse/SKILL.md
@@ -120,10 +130,12 @@ Every call to the ticket tracker, Figma and the forge is read-only (HTTP GET; fo
 | `--tracker=<id>` | spec, analyse | `clickup`, `jira`, `github`, `gitlab`, `azure`, `linear`, `youtrack` or `local`, when the ref alone does not say |
 | `--lang=<code>` | spec, review, analyse | Language of the written documents (`review` accepts a list, e.g. `en,fr`) |
 | `--base-branch=<branch>` / `--base=` | spec, analyse / review | Base branch instead of auto-detection |
-| `--context=<tokens>` | impl, review, analyse, secaudit | Override the measured window (`128k`, `1m`) |
+| `--context=<tokens>` | spec, impl, review, analyse, secaudit | Override the measured window (`128k`, `1m`) |
 | `--depth=quick\|normal\|deep` | review | How hard to verify findings |
 | `--post[=summary\|inline]` | review | Also publish the review on the MR/PR (comments only, never approve; preview + confirmation first). Default: file only |
 | `--levels=unit,it,ui` | analyse | Which test levels to run |
 | `--spec[=openspec\|speckit]` | spec, analyse | Use an OpenSpec / Spec Kit setup present in the repo |
+| `--clarify` | spec | Ask the top open questions before writing the guide |
+| `--restart` / `--redo=<phase>` | spec | Ignore the checkpoint / redo one phase onward |
 
 See each `skills/*/SKILL.md` for the full parameter table.

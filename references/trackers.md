@@ -2,7 +2,7 @@
 
 Shared by `tackle:spec`, `tackle:analyse` and `tackle:review`. Those skills talk about "the tracker" and "the ticket"; this file says how to reach each tracker. **Every call is read-only**: HTTP `GET` only — the single exception is Linear, whose API is GraphQL over `POST`, and there only `query` operations are allowed, never a `mutation`. Never create, edit, comment on, assign, move or close anything.
 
-> **Maintainer note — never write a bare dollar-digit in this file** (see tackle:spec Appendix A.1): shell positionals are written `${1:?…}`.
+> **Maintainer note — never write a bare dollar-digit in this file** (see tackle:spec Appendix A.1, `skills/spec/appendix-api.md`): shell positionals are written `${1:?…}`.
 
 ---
 

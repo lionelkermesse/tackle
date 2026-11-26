@@ -11,7 +11,7 @@ You have been invoked with: **`$ARGUMENTS`**
 Reviews code that someone (often `tackle:impl`, or a colleague) wrote for a ticket. The result is a **local file** the user reads; what gets posted, if anything, is the user's decision.
 
 **Sibling files** (paths relative to this skill's directory — your runtime tells you where that is):
-- `../spec/SKILL.md` — ticket-folder, round, symlink and ticket-fetch conventions (the tracker adapters are in `../../references/trackers.md`). Read only the section this file points at.
+- `../spec/SKILL.md` — ticket-folder, round, symlink and ticket-fetch conventions (the tracker adapters are in `../../references/trackers.md`). It is a router: the phase this file points at lives in `../spec/phases/` (its phase table says which file). Read only that file.
 - `../../references/context-budget.md` — the inline-or-delegate decision. **Read it in full before Phase 3.**
 
 **If that file cannot be read:** window `W` = `--context`, else what the runtime states, else `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, else **128000 — never assume more**. Inline only when the whole job fits in 60% of `W`.
@@ -51,7 +51,7 @@ AI-agnostic: *subagent* means whatever your runtime offers (Claude Code `Agent`,
 3. **Ticket ref** → the highest round branch `<REF>` / `<REF>-v<N>` that exists (round convention: tackle:spec Phase 2).
 4. Diff range = `origin/<base>...origin/<source>` (three dots: only the branch's own changes). Record base sha and head sha.
 5. **Ticket folder** = `<store>/<REF>` for round 1, `<store>/<REF>-v<N>` when the branch is round N. Create it if missing, and its in-repo symlink exactly per tackle:spec Phase 4 (ignore check first, never overwrite).
-6. **Ticket context** (feeds spec-conformance): use `<folder>/<REF>.md`, `comments.md`, `implementation-guide.md` if present. Missing and the tracker is reachable → fetch read-only per tackle:spec Phase 2. Unreachable → continue with the MR description, and say so in the report header.
+6. **Ticket context** (feeds spec-conformance): use `<folder>/<REF>.md`, `comments.md`, `requirements.md` (numbered `R<n>` with scenarios — check the diff against them) and `implementation-guide.md` if present. Missing and the tracker is reachable → fetch read-only per tackle:spec Phase 2. Unreachable → continue with the MR description, and say so in the report header.
 7. **Previous round:** a `review-*.md` in an earlier round folder → read its findings; the report states for each whether it is now fixed.
 
 Output file, one per `--lang` language: `<folder>/review-MR<n>.<lang>.md` (MR/PR target) or `<folder>/review-<branch>.<lang>.md`. Without `--lang`, only the `.en.md` file is written.

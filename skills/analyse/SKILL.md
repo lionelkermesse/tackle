@@ -11,7 +11,7 @@ You have been invoked with: **`$ARGUMENTS`** (alias: `/tackle:spec <REF> analyse
 Something was (supposedly) built. The job is to determine **how complete and how correct it is against the specification** — not to guide new work. Deliverable: `<ticket-folder>/analysis-report.md`. No branch is created, nothing is edited or committed.
 
 **Sibling files** (paths relative to this skill's directory — your runtime tells you where that is):
-- `../spec/SKILL.md` — owns discovery, ticket-tracker and Figma fetch, rounds, symlink, DB inspection, attachment reading and markdown rules. This skill points at its phases; read **only** the phase named.
+- `../spec/SKILL.md` — owns discovery, ticket-tracker and Figma fetch, rounds, symlink, DB inspection, attachment reading and markdown rules. It is a router: each phase lives in `../spec/phases/` (its phase table says which file) and Appendix A in `../spec/appendix-api.md`. This skill points at its phases; read **only** the file of the phase named.
 - `../../references/context-budget.md` — the inline-or-delegate decision. **Read it in full before Phase 5.**
 
 **If that file cannot be read:** window `W` = `--context`, else what the runtime states, else `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, else **128000 — never assume more**. Inline only when the whole job fits in 60% of `W`.
@@ -71,7 +71,7 @@ Symlink per **tackle:spec Phase 4**. Database up and inspected per **tackle:spec
 
 You do these two yourself (they need the whole picture):
 
-1. **Specification extraction.** From the ticket body, acceptance criteria, attachments (read them per tackle:spec Phase 5 "Attachment pass" and Appendix A.2.1), related tickets and, with `--spec`, the living specs, distil a numbered list of **verifiable spec items** — each one a concrete behaviour that can be checked ("role X sees column Y", "status moves to Z when the feed delivers"). Ambiguous or untestable lines become PO/BA open questions, not silently dropped items. A comment that redefined the scope supersedes the body: judge against the **latest** agreed spec, and flag the item.
+1. **Specification extraction.** When the ticket folder already holds a `requirements.md` from tackle:spec, start from its `R<n>` list (keep the ids, add what changed since — comments newer than the file, new attachments). Otherwise, from the ticket body, acceptance criteria, attachments (read them per tackle:spec Phase 5 "Attachment pass" and Appendix A.2.1), related tickets and, with `--spec`, the living specs, distil a numbered list of **verifiable spec items** — each one a concrete behaviour that can be checked ("role X sees column Y", "status moves to Z when the feed delivers"). Ambiguous or untestable lines become PO/BA open questions, not silently dropped items. A comment that redefined the scope supersedes the body: judge against the **latest** agreed spec, and flag the item.
 2. **Timeline reconstruction.** Merge `status-history.md` with the full comment thread into one chronological narrative: every status transition, every QA/PO/dev exchange, and what each one implied about scope or acceptance.
 
 Too much ticket material to read inline (huge attachments)? Hand the documents to a subagent that returns a digest per document into `<folder>/attachments-digest.md`, and read the digest.
