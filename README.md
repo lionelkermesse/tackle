@@ -133,6 +133,7 @@ Every call to the ticket tracker, Figma and the forge is read-only (HTTP GET; fo
 | `--context=<tokens>` | spec, impl, review, analyse, secaudit | Override the measured window (`128k`, `1m`) |
 | `--depth=quick\|normal\|deep` | review | How hard to verify findings |
 | `--post[=summary\|inline]` | review | Also publish the review on the MR/PR (comments only, never approve): `inline` posts one batch per reviewed unit as it goes, each previewed and confirmed; `summary` one comment at the end. Default: file only |
+| `--post-from=<pass\|file>` | review | Post an existing review file (pass number, `latest` or path) to the MR/PR without reviewing again; findings fixed since are skipped, moved lines re-anchored, one preview + confirmation |
 | `--fresh` | review | Ignore an unfinished review checkpoint and start over (nothing is posted twice) |
 | `--levels=unit,it,ui` | analyse | Which test levels to run |
 | `--spec[=openspec\|speckit]` | spec, analyse | Use an OpenSpec / Spec Kit setup present in the repo |

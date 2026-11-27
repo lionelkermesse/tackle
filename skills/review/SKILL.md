@@ -1,7 +1,7 @@
 ---
 name: review
 description: Review a merge/pull request or a branch against its ticket, locally and read-only — works unit by unit and writes every finding to the ticket folder the moment it is verified, so the report grows while you watch and an interrupted run resumes. Sized to the model's context window (inline or subagents), every finding verified against the code with a fix snippet, a time cap on every check. Posts to the MR/PR only with `--post`, batch by batch, each batch shown and confirmed first.
-argument-hint: "<MR/PR number | URL | branch | TICKET-REF> [--base=<branch>] [--ticket=<REF>] [--ticket-dir=<path>] [--lang=en[,fr,…]] [--depth=quick|normal|deep] [--build] [--post[=summary|inline]] [--fresh] [--context=<tokens>]"
+argument-hint: "<MR/PR number | URL | branch | TICKET-REF> [--base=<branch>] [--ticket=<REF>] [--ticket-dir=<path>] [--lang=en[,fr,…]] [--depth=quick|normal|deep] [--build] [--post[=summary|inline]] [--post-from=<pass|file>] [--fresh] [--context=<tokens>]"
 ---
 
 # /tackle:review — Local, context-safe code review
@@ -33,6 +33,7 @@ AI-agnostic: *subagent* means whatever your runtime offers (Claude Code `Agent`,
 | Build | `--build` | off — when on, compile and run the tests touched by the diff (log rule) |
 | Window | `--context=` | measured per `context-budget.md` §1 |
 | Post | `--post[=summary\|inline]` | **off — the review is only written to file.** `--post` = `--post=inline`: verified findings are published on the MR/PR **batch by batch while the review runs** (Phase 7), each batch after its own preview and yes — the run **waits** at each question, so use it when you are watching. Left alone? Run without `--post`, then re-run with `--post` later: it posts from the finished file without reviewing again. `summary` = one comment holding the whole review, posted at the end. Only for an MR/PR target. |
+| Post from file | `--post-from=<pass\|file>` | off — post an **existing** review file to the MR/PR without reviewing again: a pass number (`--post-from=1` → `review-MR<n>-1.<first --lang>.md`), `latest`, or a path to any review file in the ticket folder (legacy unnumbered files too). Implies `--post` (`inline` unless `--post=summary` is also given). Phase 1 step 7 and Phase 7. |
 | Fresh | `--fresh` | off — ignore an unfinished `review-progress.md` and start over (findings already posted stay posted and are not posted again) |
 
 ## Hard rules
@@ -62,9 +63,14 @@ AI-agnostic: *subagent* means whatever your runtime offers (Claude Code `Agent`,
    - **Latest pass** = the highest number found. **Next pass** = latest + 1, or `0` when none exists.
    - The **first** `--lang` language is the *live* file of the pass, written during the run; the others are written in Phase 6.
 7. **Which pass this run works on** — decide in this order (the checkpoint `<folder>/review-progress.md` records `pass=`):
+   - `--post-from` given → **post-from run**: no review, no new pass. Resolve the file (pass number, `latest`, or path); it must exist and its title must name **this** MR/PR (otherwise stop and say which MR it belongs to). Read its findings — new format `### F<n> · SEVERITY — title`, or the legacy `### <n>. SEVERITY — title` with its `path:line` line and fix block. Then **re-anchor** each finding on the current head before Phase 7:
+     - Its title names the current head → anchors unchanged.
+     - Older head → for each finding, look for its cited code in the current head (`git show origin/<source>:<path>`, `grep -n` of the first "before" or cited line, same check budget as Phase 5). Found → anchor on the new line. Gone, or the "after" code is already there → **not posted**, listed as `fixed since <old short sha>` in the preview. Not found either way → goes into the summary comment, flagged `line moved — not anchored`.
+     - Only findings of the file's **Findings** section are posted — never its "Unverified" section, never a finding already marked `posted` (a re-run of `--post-from` posts only what is left).
+     - Then Phase 7 with all of them as **one** preview. The posted marks (`Status: … posted <url>`) are the only change ever written to an earlier pass file.
    - With `--post`, the **latest pass** is finished (its status line no longer says `⏳`, or its checkpoint has every unit at `- [r]` or later) **and** its title names the current head → **post-only run** on that pass: no review at all, no new file, go straight to Phase 7 with every verified finding not yet `posted`, as **one** preview. This is how an unattended review gets posted afterwards: run it without `--post`, come back, run the same command with `--post`.
    - The checkpoint exists, is unfinished, its `head=` is the current head sha, and no `--fresh` → **resume** the pass it records: skip every ticked line, continue. Say `Resuming review pass <pass> at <line>` in one line. The live file already holds the findings of the ticked units — do not review them again.
-   - Otherwise → **new pass** (next pass number; `--fresh` also starts a new pass). When an earlier pass exists, this is a **re-review**: its findings are checked against the current head first (Phase 3), and — when the earlier pass names an older head — only the files changed since that head are reviewed again. Earlier pass files are never modified.
+   - Otherwise → **new pass** (next pass number; `--fresh` also starts a new pass). When an earlier pass exists, this is a **re-review**: its findings are checked against the current head first (Phase 3), and — when the earlier pass names an older head — only the files changed since that head are reviewed again. Earlier pass files are never modified (the one exception: the `posted` marks of a `--post-from` run).
 8. **Ticket context** (feeds spec-conformance): `<folder>/<REF>.md`, `comments.md`, `requirements.md` (numbered `R<n>` with scenarios — check the diff against them) and `implementation-guide.md` if present. Missing and the tracker is reachable → fetch read-only per tackle:spec Phase 2. Unreachable → continue with the MR description, and say so in the report header.
 9. **Previous round:** a `review-*.md` in an earlier round folder → its findings are checked like a re-review's (Phase 3).
 
@@ -210,7 +216,7 @@ Summary rows are ranked CRITICAL → NIT. Mirror the tone and layout of an earli
 
 Skipped without `--post`, or when the target is a branch or ticket with no open MR/PR (say so).
 
-1. **Language** — post the content of the **first** `--lang` language (default `en`).
+1. **Language** — post the content of the **first** `--lang` language (default `en`); with `--post-from=<file>`, the language of that file.
 2. **When:**
    - `--post=inline` (what `--post` means) — **one batch per unit**, posted as soon as that unit is verified (Phase 4 step 5), one more after the cross-cutting pass, and the **summary comment at the end** (title, summary table, findings that could not be anchored, "Not covered"). The first comments reach the MR within minutes, not at the end.
    - `--post=summary` — one comment with the whole final report, after Phase 6.
