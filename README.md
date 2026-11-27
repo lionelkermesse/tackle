@@ -10,7 +10,7 @@ The skills are plain Markdown and name no assistant-specific tool as a requireme
 |---|---|---|
 | `/tackle:spec <REF> [new\|review]` | Fetches the ticket from its tracker (ClickUp, Jira, GitHub, GitLab, Azure DevOps, Linear, YouTrack, or a local file), analyses the codebase and writes a step-by-step `implementation-guide.md` (Why → What, before/after code blocks, tests, manual test plan, commit message), plus numbered `requirements.md` and `questions.md`. Creates the ticket branch. Resumes from `spec-progress.md` after an interrupt or a compaction. | No |
 | `/tackle:impl <REF>` | Applies that guide step by step, builds, runs the tests and reports what is left. Resumes from `progress.md` after a crash. | **Yes** — never commits |
-| `/tackle:review <MR\|branch\|REF>` | Reviews a merge/pull request or branch against its ticket. Every finding comes with a fix snippet. Writes `review-MR<n>.<lang>.md`. Writes to file by default; `--post` also publishes it on the MR/PR as comments, after a preview and your confirmation. | No |
+| `/tackle:review <MR\|branch\|REF>` | Reviews a merge/pull request or branch against its ticket. Every finding comes with a fix snippet. Writes `review-MR<n>.<lang>.md` as it goes: each finding lands in the file as soon as it is verified, and an interrupted run resumes. Every check has a cap, so one doubtful finding cannot eat the run. Writes to file by default; `--post` also publishes the findings on the MR/PR batch by batch while the review runs, each batch after a preview and your confirmation (the run waits for your answer — for an unattended run, skip `--post` and re-run with it afterwards: it posts from the file without reviewing again). | No |
 | `/tackle:analyse <REF>` | Audits how complete and correct an implementation is: spec items, timeline, test pyramid, live UI walk, hours remaining, open questions. Writes `analysis-report.md`. Also reached through `/tackle:spec <REF> analyse`. | No |
 | `/tackle:secaudit [repo] [-b branch]` | Security audit of a repository of any stack (Java/Kotlin, Node/TypeScript, Python, .NET, Go, Ruby, PHP; React/Angular/Vue/Svelte; any OAuth/OIDC identity provider) against 155 controls mapped to OWASP Top 10, OWASP API Security Top 10, ASVS and CWE: attack-surface inventory, test runs, optional live probing, a report with a fix and a test per flaw, and `--verify` to re-check a fix branch. | No |
 
@@ -132,7 +132,8 @@ Every call to the ticket tracker, Figma and the forge is read-only (HTTP GET; fo
 | `--base-branch=<branch>` / `--base=` | spec, analyse / review | Base branch instead of auto-detection |
 | `--context=<tokens>` | spec, impl, review, analyse, secaudit | Override the measured window (`128k`, `1m`) |
 | `--depth=quick\|normal\|deep` | review | How hard to verify findings |
-| `--post[=summary\|inline]` | review | Also publish the review on the MR/PR (comments only, never approve; preview + confirmation first). Default: file only |
+| `--post[=summary\|inline]` | review | Also publish the review on the MR/PR (comments only, never approve): `inline` posts one batch per reviewed unit as it goes, each previewed and confirmed; `summary` one comment at the end. Default: file only |
+| `--fresh` | review | Ignore an unfinished review checkpoint and start over (nothing is posted twice) |
 | `--levels=unit,it,ui` | analyse | Which test levels to run |
 | `--spec[=openspec\|speckit]` | spec, analyse | Use an OpenSpec / Spec Kit setup present in the repo |
 | `--clarify` | spec | Ask the top open questions before writing the guide |
