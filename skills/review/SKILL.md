@@ -54,12 +54,17 @@ AI-agnostic: *subagent* means whatever your runtime offers (Claude Code `Agent`,
 3. **Ticket ref** → the highest round branch `<REF>` / `<REF>-v<N>` that exists (round convention: tackle:spec Phase 2).
 4. Diff range = `origin/<base>...origin/<source>` (three dots: only the branch's own changes). Record base sha and head sha.
 5. **Ticket folder** = `<store>/<REF>` for round 1, `<store>/<REF>-v<N>` when the branch is round N. Create it if missing, and its in-repo symlink exactly per tackle:spec Phase 4 (ignore check first, never overwrite). In a worktree, the symlink goes in the worktree you are running in.
-6. **Report file**, one per `--lang` language: `<folder>/review-MR<n>.<lang>.md` (MR/PR target) or `<folder>/review-<branch>.<lang>.md`. The **first** language is the *live* file, written during the run; the others are written in Phase 6.
-7. **Checkpoint** = `<folder>/review-progress.md`. Decide, in this order:
-   - With `--post`, the live report for the **current head** is already finished (or its checkpoint has every unit at `- [r]` or later) → **post-only run**: no review at all, go straight to Phase 7 with every verified finding not yet `posted`, as **one** preview. This is how an unattended review gets posted afterwards: run it without `--post`, come back, run the same command with `--post`.
-   - It exists, is unfinished, its `head=` is the current head sha, and no `--fresh` → **resume**: read it, skip every ticked line, continue. Say `Resuming review at <line>` in one line. The live report already holds the findings of the ticked units — do not review them again.
-   - An existing report file for the same target names an **older head** (its title line) → **re-review**: rename it to `review-MR<n>.<old-short-sha>.<lang>.md` (never overwrite it), and plan a re-review (Phase 3).
-   - Otherwise → fresh run.
+6. **Passes — every review run gets its own numbered file, never an overwrite.** Report files are `<folder>/review-MR<n>-<pass>.<lang>.md` (MR/PR target) or `<folder>/review-<branch>-<pass>.<lang>.md`, `<pass>` counting from `0`: the first review of that MR is pass 0, the next one pass 1, and so on. List what exists first:
+   ```bash
+   ls "<folder>"/review-MR<n>-*.*.md 2>/dev/null     # existing passes
+   ```
+   - **Legacy file** without a pass number (`review-MR<n>.<lang>.md`, from older tackle versions) and no `-0` yet → rename it to `review-MR<n>-0.<lang>.md` (each language), say so in one line. It is pass 0.
+   - **Latest pass** = the highest number found. **Next pass** = latest + 1, or `0` when none exists.
+   - The **first** `--lang` language is the *live* file of the pass, written during the run; the others are written in Phase 6.
+7. **Which pass this run works on** — decide in this order (the checkpoint `<folder>/review-progress.md` records `pass=`):
+   - With `--post`, the **latest pass** is finished (its status line no longer says `⏳`, or its checkpoint has every unit at `- [r]` or later) **and** its title names the current head → **post-only run** on that pass: no review at all, no new file, go straight to Phase 7 with every verified finding not yet `posted`, as **one** preview. This is how an unattended review gets posted afterwards: run it without `--post`, come back, run the same command with `--post`.
+   - The checkpoint exists, is unfinished, its `head=` is the current head sha, and no `--fresh` → **resume** the pass it records: skip every ticked line, continue. Say `Resuming review pass <pass> at <line>` in one line. The live file already holds the findings of the ticked units — do not review them again.
+   - Otherwise → **new pass** (next pass number; `--fresh` also starts a new pass). When an earlier pass exists, this is a **re-review**: its findings are checked against the current head first (Phase 3), and — when the earlier pass names an older head — only the files changed since that head are reviewed again. Earlier pass files are never modified.
 8. **Ticket context** (feeds spec-conformance): `<folder>/<REF>.md`, `comments.md`, `requirements.md` (numbered `R<n>` with scenarios — check the diff against them) and `implementation-guide.md` if present. Missing and the tracker is reachable → fetch read-only per tackle:spec Phase 2. Unreachable → continue with the MR description, and say so in the report header.
 9. **Previous round:** a `review-*.md` in an earlier round folder → its findings are checked like a re-review's (Phase 3).
 
@@ -77,7 +82,7 @@ Write `<folder>/review-brief.md` (≤ 1 page, reused by every unit and every res
 **Start the live report now** (first `--lang` language), so the file exists from the first minutes of the run:
 
 ~~~markdown
-# Review — MR !<n> `<source>` → `<target>` (<depth>)
+# Review — MR !<n> pass <pass> — `<source>` → `<target>` (<depth>)
 
 <MR title> — head `<short sha>`, base `<short sha>`, <date>
 Ticket: <REF> (<context used>) · Plan: <filled in Phase 3>
@@ -92,13 +97,13 @@ Apply `context-budget.md`: measure `W`, estimate `E` for the review files, decid
 
 **Always cut units**, inline too — they are the checkpoint grain and the posting batches. Group files by module and layer (controller + service + DTO together; a test with the code it tests; a frontend feature folder together), at most ~600 changed lines per unit, fewer when the context plan says so. A single file too large for one unit is split by hunks.
 
-**Re-review** (Phase 1 step 7 or 9): the first unit is `previous findings` — one line per finding of the old report, each checked against the new head (cheap: the cited lines in `git show origin/<source>:<path>`, nothing else), recorded as `fixed` / `still open` / `changed`. Then units only for the files the author changed between the old head and the new one (`git diff --name-only <old-head> <new-head>`, kept to the files of the MR range). Files unchanged since the old review are not reviewed again.
+**Re-review** (Phase 1 step 7 or 9): the first unit is `previous findings` — one line per finding of the latest earlier pass (or of the previous round's last pass), each checked against the new head (cheap: the cited lines in `git show origin/<source>:<path>`, nothing else), recorded as `fixed` / `still open` / `changed`. Then units only for the files the author changed between the old head and the new one (`git diff --name-only <old-head> <new-head>`, with `<old-head>` from the earlier pass's title line, kept to the files of the MR range). Files unchanged since the old review are not reviewed again.
 
 Write the checkpoint:
 
 ```markdown
 # review MR!<n> progress
-head=<sha> base=<sha> range=<range> depth=<depth> lang=<codes> post=<off|inline|summary>
+pass=<pass> head=<sha> base=<sha> range=<range> depth=<depth> lang=<codes> post=<off|inline|summary>
 Plan: <context plan line>
 - [ ] unit 1: <files> (<lines> lines)
 - [ ] unit 2: …
@@ -170,7 +175,7 @@ For each unit, in order (inline), or one subagent per unit (read-only, so units 
 4. **Finalize** — rewrite the live report once into its final shape (ids unchanged), then write the other `--lang` files with the same content:
 
 ~~~markdown
-# Review — MR !<n> `<source>` → `<target>` (<depth>)
+# Review — MR !<n> pass <pass> — `<source>` → `<target>` (<depth>)
 
 <MR title> — head `<short sha>`, base `<short sha>`, <date>
 Ticket: <REF> (<context used>) · Plan: <context plan line>
@@ -183,7 +188,8 @@ Ticket: <REF> (<context used>) · Plan: <context plan line>
 ### F<n> · <SEVERITY> — <title>
 …
 
-## Previous round / previous head (only if one exists)
+## Previous pass / previous round (only if one exists)
+Pass <k-1> (`review-MR<n>-<k-1>.<lang>.md`, head `<sha>`) →
 | Finding | Now |
 
 ## Unverified
