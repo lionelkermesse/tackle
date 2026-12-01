@@ -5,7 +5,7 @@
 set -euo pipefail
 
 HOME_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-SKILLS=(spec impl review analyse secaudit)
+SKILLS=(spec rework impl review analyse secaudit)
 MARK=".tackle-shim"
 
 # id|label|detect|global skills dir|soft   (dirs from the vercel-labs/skills agent table)
@@ -212,6 +212,10 @@ for i in "${sel[@]}"; do
     echo "  ℹ️  opencode asks before reading outside the project. To let it read tackle without asking, add to"
     echo "     ~/.config/opencode/opencode.json → \"permission\": { \"external_directory\": {"
     echo "       \"${HOME_DIR/#$HOME/\~}/**\": \"allow\", \"$td/**\": \"allow\" } }"
+    if [ -L "$HOME/.claude/skills/tackle" ]; then
+      echo "  ℹ️  opencode also reads ~/.claude/skills, so it lists tackle twice (spec… and tackle-spec…)."
+      echo "     To keep only tackle-*: export OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1 (hides every Claude skill from opencode)."
+    fi
   fi
 done
 

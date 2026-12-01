@@ -9,12 +9,13 @@ The skills are plain Markdown and name no assistant-specific tool as a requireme
 | Command | What it does | Edits code? |
 |---|---|---|
 | `/tackle:spec <REF> [new\|rework]` | Fetches the ticket from its tracker (ClickUp, Jira, GitHub, GitLab, Azure DevOps, Linear, YouTrack, or a local file), analyses the codebase and writes a step-by-step `implementation-guide.md` (Why → What, before/after code blocks, tests, manual test plan, commit message), plus numbered `requirements.md` and `questions.md`. Creates the ticket branch. Resumes from `spec-progress.md` after an interrupt or a compaction. | No |
+| `/tackle:rework <REF>` | For a ticket QA, review or the PO sent back: reproduces the defect first, then writes the guide for the fix on the next round branch (`-v2`, `-v3`…). Same as `/tackle:spec <REF> rework`. Not a code review. | No |
 | `/tackle:impl <REF>` | Applies that guide step by step, builds, runs the tests and reports what is left. Resumes from `progress.md` after a crash. | **Yes** — never commits |
 | `/tackle:review <MR\|branch\|REF>` | Reviews a merge/pull request or branch against its ticket. Every finding comes with a fix snippet. Writes `review-MR<n>-<pass>.<lang>.md` as it goes (a new numbered pass on each run — `-0`, `-1`, … — never overwriting an earlier one): each finding lands in the file as soon as it is verified, and an interrupted run resumes. Every check has a cap, so one doubtful finding cannot eat the run. Writes to file by default; `--post` also publishes the findings on the MR/PR batch by batch while the review runs, each batch after a preview and your confirmation (the run waits for your answer — for an unattended run, skip `--post` and re-run with it afterwards: it posts from the file without reviewing again). | No |
 | `/tackle:analyse <REF>` | Audits how complete and correct an implementation is: spec items, timeline, test pyramid, live UI walk, hours remaining, open questions. Writes `analysis-report.md`. Also reached through `/tackle:spec <REF> analyse`. | No |
 | `/tackle:secaudit [repo] [-b branch]` | Security audit of a repository of any stack (Java/Kotlin, Node/TypeScript, Python, .NET, Go, Ruby, PHP; React/Angular/Vue/Svelte; any OAuth/OIDC identity provider) against 155 controls mapped to OWASP Top 10, OWASP API Security Top 10, ASVS and CWE: attack-surface inventory, test runs, optional live probing, a report with a fix and a test per flaw, and `--verify` to re-check a fix branch. | No |
 
-Typical flow: `spec` → `impl` → `review` → you commit. Do not confuse `/tackle:review` (a **code review** of a branch or MR) with `/tackle:spec <REF> rework` (a ticket QA sent back: reproduce the defect, then a new guide for the fix). Use `analyse` when something already exists and you need to know where it stands, and `secaudit` for a security audit of a whole repository.
+Typical flow: `spec` → `impl` → `review` → you commit. Do not confuse `/tackle:review` (a **code review** of a branch or MR) with `/tackle:rework <REF>` (= `/tackle:spec <REF> rework`: a ticket QA sent back — reproduce the defect, then a new guide for the fix). Use `analyse` when something already exists and you need to know where it stands, and `secaudit` for a security audit of a whole repository.
 
 ## Context-window aware
 
@@ -45,6 +46,7 @@ tackle/
 │   ├── worktree.md
 │   └── trackers.md
 └── skills/
+    ├── rework/SKILL.md        (routes to spec with mode rework)
     ├── spec/                  SKILL.md (router), appendix-api.md,
     │                          phases/01-discover … 08-finish.md (8 files)
     ├── impl/SKILL.md
@@ -83,8 +85,8 @@ Enter = detected (1 6)  ·  numbers e.g. 1 3 5  ·  a = all  ·  q = quit
 
 What it does per agent:
 
-- **Claude Code** — links the folder as a plugin: `~/.claude/skills/tackle` → tackle home. Commands: `/tackle:spec`, `/tackle:impl`, `/tackle:review`, `/tackle:analyse`, `/tackle:secaudit`.
-- **Every other agent** (Codex, Gemini CLI, Antigravity, Cursor, opencode, Copilot CLI, Windsurf, Qwen Code, Kiro, Amp, Goose, Droid, Crush, Devin, Mistral Vibe, Roo, Junie, and anything reading `~/.agents/skills`) — writes small pointer skills, `tackle-spec`, `tackle-impl`, `tackle-review`, `tackle-analyse`, `tackle-secaudit`, into that agent's global skills folder. Each one tells the agent to read the real `SKILL.md` in tackle home. Invoke them the way that agent invokes skills (e.g. `/tackle-spec PROJ-1234`, or "use tackle-spec for PROJ-1234").
+- **Claude Code** — links the folder as a plugin: `~/.claude/skills/tackle` → tackle home. Commands: `/tackle:spec`, `/tackle:rework`, `/tackle:impl`, `/tackle:review`, `/tackle:analyse`, `/tackle:secaudit`.
+- **Every other agent** (Codex, Gemini CLI, Antigravity, Cursor, opencode, Copilot CLI, Windsurf, Qwen Code, Kiro, Amp, Goose, Droid, Crush, Devin, Mistral Vibe, Roo, Junie, and anything reading `~/.agents/skills`) — writes small pointer skills, `tackle-spec`, `tackle-rework`, `tackle-impl`, `tackle-review`, `tackle-analyse`, `tackle-secaudit`, into that agent's global skills folder. Each one tells the agent to read the real `SKILL.md` in tackle home. Invoke them the way that agent invokes skills (e.g. `/tackle-spec PROJ-1234`, or "use tackle-spec for PROJ-1234").
 
 Agents marked soft (Antigravity, Copilot, Roo, Junie, the shared `~/.agents/skills` folder) are shown but never pre-selected, because their presence can't be detected reliably. Pick them by number or `--only`.
 
