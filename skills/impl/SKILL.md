@@ -12,6 +12,7 @@ You have been invoked with: **`$ARGUMENTS`**
 
 **Sibling files** (paths relative to this skill's directory — your runtime tells you where that is):
 - `../spec/SKILL.md` — owns the ticket-folder, round, branch and guide-format conventions. It is a router: the phase this file points at lives in `../spec/phases/` (its phase table says which file). Read only that file.
+- `../../references/worktree.md` — how to work on the guide's branch when another branch is checked out (Phase 1 step 3).
 - `../../references/context-budget.md` — the inline-or-delegate decision. **Read it in full before Phase 2.**
 
 **If that file cannot be read:** window `W` = `--context`, else what the runtime states, else `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, else **128000 — never assume more**. Inline only when the whole job fits in 60% of `W`.
@@ -33,7 +34,7 @@ This skill is AI-agnostic: it names no assistant-specific tool as a requirement.
 ## Hard rules
 
 1. **Edit only what the guide says.** Every source change comes from a `What:` block of the guide. Something the guide did not foresee (a line moved, a compile error the guide did not predict) may be fixed minimally, and is logged in the checkpoint as `deviation: <one line>`.
-2. **Never `git add`, commit, push, rebase or switch branch.** The user commits, following guide §10.
+2. **Never `git add`, commit, push, rebase, or switch the branch of the user's directory.** Creating a worktree for the guide's branch (`references/worktree.md`) is allowed. The user commits, following guide §10.
 3. **Never write into the ticket tracker or the forge** (no comments, no status change).
 4. **Do not run §8 seeds or the §2 / §9 manual checks** unless the user asks. They are listed in the final report.
 5. **No AI traces in the repo.** The checkpoint lives in the ticket folder, logs in a temp dir. Run `git status --short` before the final report and flag anything that should not be there.
@@ -43,11 +44,11 @@ This skill is AI-agnostic: it names no assistant-specific tool as a requirement.
 ## Phase 1 — Locate and check
 
 1. **Ticket folder.** `<store>/<arg>` if it exists. A bare ref with several rounds → the highest `<ref>-v<N>` (round convention: tackle:spec Phase 2). Missing → stop and say so.
-2. **Guide.** `<folder>/implementation-guide.md`. Only an `analysis-report.md` there → stop: an audit has nothing to apply (suggest `/tackle:spec <REF> review`).
+2. **Guide.** `<folder>/implementation-guide.md`. Only an `analysis-report.md` there → stop: an audit has nothing to apply (suggest `/tackle:spec <REF>` for a new guide, or `/tackle:spec <REF> rework` if QA sent it back).
 3. **Read the guide header only** (top ~25 lines): goal, `Mode:`, `Branch:`, commit line.
    - `⛔ Do not commit yet — SPEC BLOCKER` → carry it into the final report.
-   - Current branch (`git branch --show-current`) ≠ `Branch:` → **stop** and tell the user which branch to check out. Never switch it yourself.
-   - Uncommitted changes in files the guide touches and no checkpoint yet → ask before continuing (it may be the user's own work).
+   - Current branch (`git branch --show-current`) ≠ `Branch:` → **do not stop and do not switch**: work in a worktree for `Branch:` per `../../references/worktree.md` (an existing worktree of that branch is reused). Every later command, edit, build and test runs there; record `Worktree: <path>` on the second line of `progress.md` so a re-run goes straight back to it.
+   - Uncommitted changes in files the guide touches (in the directory you will work in) and no checkpoint yet → ask before continuing (it may be the user's own work).
 4. **Spec engine artifacts** (only if present): `<repo>/openspec/changes/<folder-name-lowercased>/tasks.md` or `<folder>/speckit/tasks.md`. Tick their items as the matching steps land.
 
 ## Phase 2 — Checkpoint and plan
@@ -62,6 +63,7 @@ A **step** is a heading (level 3 or 4) inside §5 Backend, §6 Frontend or §7 A
 
 ```markdown
 # <folder-name> progress
+Worktree: <abs path, or "none — user's checkout">
 Plan: <filled in by the context plan below>
 
 ## §5 Backend
@@ -112,7 +114,7 @@ Loop the unticked lines of `progress.md` in order: a step line → Step procedur
 
 **Worker brief** (self-contained — the worker knows nothing else):
 
-> You apply part of an implementation guide. Folder: `<abs folder>`. Guide: `implementation-guide.md`. Checkpoint: `progress.md`. Your lines: `<first L…>` to `<last L…>` (and the build line if listed). Rules: the Step procedure and the Build-line procedure of `<abs path to this SKILL.md>` Phase 3, plus §4 of `<abs path to context-budget.md>`. Tick each line in `progress.md` the moment it is done. No git add/commit/branch switch. Return at most 5 lines: done / blocked / deviations.
+> You apply part of an implementation guide. Work in the git directory `<abs repo or worktree path>` — every edit, build and test there. Folder: `<abs folder>`. Guide: `implementation-guide.md`. Checkpoint: `progress.md`. Your lines: `<first L…>` to `<last L…>` (and the build line if listed). Rules: the Step procedure and the Build-line procedure of `<abs path to this SKILL.md>` Phase 3, plus §4 of `<abs path to context-budget.md>`. Tick each line in `progress.md` the moment it is done. No git add/commit/branch switch. Return at most 5 lines: done / blocked / deviations.
 
 **The worker's job:** read the Step and Build-line procedures named in its brief, apply its lines in order, tick each one, and return the short summary. It does not plan, does not touch lines outside its range, and does not report file contents.
 
@@ -123,11 +125,12 @@ Same loop as 3a, watching your context: at ~70% of `W` stop with: *"Progress sav
 ## Phase 4 — Verify and report
 
 1. All lines ticked or BLOCKED → run every build line once more and the §7 test command (log rule). Record pass/fail counts.
-2. `git status --short` — list changed files; flag any AI/tooling file that should never be committed.
+2. `git status --short` (in the worktree when one is used) — list changed files; flag any AI/tooling file that should never be committed.
 3. Final report (chat, ≤ 25 lines):
+   - Where the changes are: the worktree path when one was used (*"commit from `<path>`; your checkout on `<branch>` was not touched"*).
    - Plan used, steps done / BLOCKED / deviations (one line each).
    - Requirements: when `<folder>/requirements.md` exists, the `R<n>` whose every `Covers:` step is ticked, and those left with a BLOCKED step (`grep -nE '^### R|Covers:'` — never read the guide in full for it).
    - Build and test results.
-   - What is left for the user: §2 reproduction re-check (review mode), §8 seed timing, §9 manual tests, §3 open questions still open.
+   - What is left for the user: §2 reproduction re-check (rework mode), §8 seed timing, §9 manual tests, §3 open questions still open.
    - The commit message from guide §10 — or the `SPEC BLOCKER` line instead.
    - Reminder: commit it yourself; delete `progress.md` once merged (it lives in the ticket folder, not the repo).

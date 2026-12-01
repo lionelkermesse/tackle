@@ -2,7 +2,7 @@
 
 ## Phase 1 — Validate input and discover the project
 
-1. If the invocation has no ticket-ref token (nothing left after stripping flags and the mode): stop and tell the user `Usage: /tackle:spec <TICKET-REF> [new|review|auto]`. Do not proceed.
+1. If the invocation has no ticket-ref token (nothing left after stripping flags and the mode): stop and tell the user `Usage: /tackle:spec <TICKET-REF> [new|rework|auto]`. Do not proceed.
 2. Resolve the **tracker** (`references/trackers.md` §1) and turn the ticket reference (the first token, after stripping any mode token) into the **ticket key** (§2) — `ABC-123` stays `ABC-123`, `owner/repo#42` becomes `repo-42`, `AB#7` becomes `AB-7`, a URL becomes the key of the ticket it points to. The key must match `^[A-Za-z0-9._-]+$` (no slashes, no `#`, no `..`, no whitespace); if it cannot be derived, stop with a clear error — the key is used both as a directory name and as a branch name. Keep the original ref for the API calls. **From here on, every `<KEY>` in a path or branch name means this ticket key, never the raw invocation string.**
 3. Get the repo root: `git rev-parse --show-toplevel`. If the command fails, stop and tell the user this command requires a git repo.
 4. Read context references in parallel (skip ones that don't exist). These names vary by agent; check whichever apply to your runtime:

@@ -1,7 +1,7 @@
 ---
 name: spec
-description: Deep-analyze a ticket and produce a novice-friendly per-ticket implementation guide (+ branch, + seed files). WHY-then-WHAT, no source edits applied. Handles new-implementation and review-failed tickets (reproduce-first); `analyse` hands off to tackle:analyse. Resumable — every phase writes its result to the ticket folder, so an interrupted or compacted run continues where it stopped.
-argument-hint: "<TICKET-REF e.g. PROJ-1234> [mode: auto (default) | new | review | analyse] [--ticket-dir=<path>] [--lang=<code>] [--base-branch=<branch>] [--spec[=openspec|speckit] | --openspec | --speckit] [--clarify] [--restart | --redo=<phase>] [--context=<tokens>]"
+description: Deep-analyze a ticket and produce a novice-friendly per-ticket implementation guide (+ branch, + seed files). WHY-then-WHAT, no source edits applied. Handles new-implementation tickets and bounced-back tickets (mode `rework`: reproduce the defect first, then a guide for the fix); `analyse` hands off to tackle:analyse. Resumable — every phase writes its result to the ticket folder, so an interrupted or compacted run continues where it stopped. Not a code review: to review a branch or MR/PR, use tackle:review.
+argument-hint: "<TICKET-REF e.g. PROJ-1234> [mode: auto (default) | new | rework | analyse] [--ticket-dir=<path>] [--lang=<code>] [--base-branch=<branch>] [--spec[=openspec|speckit] | --openspec | --speckit] [--clarify] [--restart | --redo=<phase>] [--context=<tokens>]"
 ---
 
 # /tackle:spec — Generate an implementation guide for a ticket
@@ -11,11 +11,11 @@ You have been invoked with: **`$ARGUMENTS`**
 **Parse the invocation into these parts.** Strip every `--flag` out **first**, then read the positional tokens — that way a flag value can never be mistaken for the ticket-ref or the mode:
 
 1. **Ticket reference** — the **first whitespace-delimited token** (e.g. `PROJ-1234`, `JIRA-1234`, `GH-#456`). Treat that whole token as the ticket ID — do not try to parse a project name out of it. It still must pass the Phase 1 regex.
-2. **Mode** *(optional)* — a second token, accepted as `new`, `review`, `analyse`, `auto`, or the flag form `--mode=new` / `--mode review`. It tells tackle **what kind of ticket this is**:
+2. **Mode** *(optional)* — a second token, accepted as `new`, `rework`, `analyse`, `auto`, or the flag form `--mode=new` / `--mode rework`. It tells tackle **what kind of ticket this is**:
    - **`new`** — a fresh feature / new implementation. No prior failing behaviour to reproduce.
-   - **`review`** — a **review-failed / bounced-back** ticket: something was already built, QA/review/PO rejected it, and there is a **defect to reproduce first**. Triggers the reproduction step (Phase 6 §2) and the "confirm it's now fixed" manual check.
+   - **`rework`** — a **review-failed / bounced-back** ticket: something was already built, QA/review/PO rejected it, and there is a **defect to reproduce first**. Triggers the reproduction step (Phase 6 §2) and the "confirm it's now fixed" manual check. The old token `review` is still accepted as an alias of `rework` (say `review → rework` in one line). **This mode writes a guide for fixing the ticket; it does not review code.** A request to review a branch, a commit range or an MR/PR is `tackle:review` — if that is what the user asked for, stop and say so instead of running this skill.
    - **`analyse`** *(alias `analyze`)* — an **implementation audit**. **Hand off immediately:** read `../analyse/SKILL.md` (relative to this skill's directory) and follow it with the same ticket ref and flags; nothing below in this file runs in analyse mode. `analyse` is **never auto-inferred** — only the explicit token selects it.
-   - **`auto`** *(default when no mode token is given)* — **you determine the mode** in Phase 2 step 7 from the ticket status, body, and — most importantly — **the comments** (a rejection/QA-bounce/"still broken" comment thread is the strongest signal of `review`). Auto only ever picks `new` or `review`. Always state which mode you inferred and why.
+   - **`auto`** *(default when no mode token is given)* — **you determine the mode** in Phase 2 step 7 from the ticket status, body, and — most importantly — **the comments** (a rejection/QA-bounce/"still broken" comment thread is the strongest signal of `rework`). Auto only ever picks `new` or `rework`. Always state which mode you inferred and why.
 
    If the second token is neither a valid mode nor a flag, treat the input as ticket-ref-only (mode `auto`) and note it.
 3. **Ticket directory** *(optional)* — a `--ticket-dir=<path>` / `--ticket-dir <path>` flag (aliases `--dir=`, `--ticketdir=`) anywhere in the invocation. It sets the **ticket store** — where fetched ticket content is cached (Phase 2). When given, it wins over `$TICKET_DIR` and skips Phase 2's interactive dir prompt.
@@ -42,7 +42,7 @@ You have been invoked with: **`$ARGUMENTS`**
 | Parameter | Flag | Default when absent |
 |---|---|---|
 | Ticket reference | *(positional, required)* | — the only mandatory input |
-| Mode | `--mode=` / bare `new`\|`review`\|`analyse`\|`auto` | **`auto`** — inferred in Phase 2 step 7 from status + body + comments (`analyse` never inferred — explicit only) |
+| Mode | `--mode=` / bare `new`\|`rework`\|`analyse`\|`auto` | **`auto`** — inferred in Phase 2 step 7 from status + body + comments (`analyse` never inferred — explicit only) |
 | Ticket directory | `--ticket-dir=` | `$TICKET_DIR` if set, else the Phase 2 Default/Custom prompt (Default = `$HOME/Documents/tickets`, or the legacy `$HOME/Documents/clickUp` when only that one exists) |
 | Tracker | `--tracker=` | detected per `references/trackers.md` §1; asked once only when nothing decides |
 | Documentation language | `--lang=` | **`en`** — no prompt, no inference from the ticket body |
@@ -67,7 +67,7 @@ The command is project-agnostic. Discover the surrounding repo's conventions; do
 ## Hard rules (read before doing anything)
 
 1. **Never edit source files.** Only write into the tackle folder (plus, with OpenSpec, the git-ignored `<repo>/openspec/changes/<change-name>/` folder — Phase 6.7a). Spec Kit artifacts live **inside the tackle folder** (`<ticket-folder>/speckit/`), never in the repo. The tackle folder stays the home of every deliverable, with or without a spec engine. The user applies edits in their IDE — that is the whole point.
-2. **Never stage, commit, push, force-push, or rebase published branches.** The only mutations you may perform are: fetching the ticket from its tracker and writing it into the ticket folder (Phase 2), branch creation (Phase 3 — `new`/`review` modes only), tackle folder/symlink creation (Phase 4), and installing the global AI commit guard under `~/.config/git/hooks/` + `git config --global core.hooksPath` (Phase 1 step 10 — only when absent or tackle's own older version). The tracker fetch is **read-only** — HTTP GET only (Linear: GraphQL `query` only), never create, update, comment on, assign, move or close anything (`references/trackers.md`). In **every mode** you may start the project's local docker compose stack (Phase 4.5) — starting containers is allowed; deleting volumes/data is not.
+2. **Never stage, commit, push, force-push, or rebase published branches.** The only mutations you may perform are: fetching the ticket from its tracker and writing it into the ticket folder (Phase 2), branch creation, in place or in a worktree (Phase 3 — `new`/`rework` modes only), tackle folder/symlink creation (Phase 4), and installing the global AI commit guard under `~/.config/git/hooks/` + `git config --global core.hooksPath` (Phase 1 step 10 — only when absent or tackle's own older version). The tracker fetch is **read-only** — HTTP GET only (Linear: GraphQL `query` only), never create, update, comment on, assign, move or close anything (`references/trackers.md`). In **every mode** you may start the project's local docker compose stack (Phase 4.5) — starting containers is allowed; deleting volumes/data is not.
 3. **Re-verify every file path and line number before citing it.** Re-read the file right before quoting it in the guide (use whatever file-read primitive your runtime offers). If the line moves between read and write, re-verify.
 4. **WHY before WHAT.** Every step in the guide starts with a short *Why* paragraph (the reason for the change, the constraint, the gotcha) and only then shows the *What* (the edit).
 5. **Novice-friendly.** Expand domain abbreviations on first use. Recall any role / realm / module splits the project relies on.
@@ -126,13 +126,13 @@ The checkpoint is `<ticket-folder>/spec-progress.md`. It is what makes the run s
 
 ```markdown
 # <folder-name> spec progress
-Flags: mode=<auto|new|review> lang=<code> spec=<off|openspec|speckit> tracker=<id> base=<branch|auto>
+Flags: mode=<auto|new|rework> lang=<code> spec=<off|openspec|speckit> tracker=<id> base=<branch|auto>
 Plan: <context plan line, e.g. W=112k, E≈190k → delegate (research 5 workers, guide 6 parts)>
 
 ## Decisions
 - key=<KEY> tracker=<id> store=<abs path> folder=<abs path> round=<N>
-- base=<branch> branch=<branch> anchor=<.idea|.vscode|.tackle>
-- mode=<new|review> (<one-clause reason>)
+- base=<branch> branch=<branch> anchor=<.idea|.vscode|.tackle> worktree=<abs path|none>
+- mode=<new|rework> (<one-clause reason>)
 - spec=<off|openspec ok|speckit ok|SPEC BLOCKER: <check> → <fix>> guard=<active|installed|⚠️ …>
 
 ## Inputs
@@ -150,7 +150,7 @@ Plan: <context plan line, e.g. W=112k, E≈190k → delegate (research 5 workers
 - [ ] P5 frontend → research/frontend.md          (or: — skipped: no frontend)
 - [ ] P5 tests+reuse → research/tests.md, research/reuse.md
 - [ ] P5 conflicts → research/conflicts.md
-- [ ] P5 repro → research/repro.md               (review mode only)
+- [ ] P5 repro → research/repro.md               (rework mode only)
 - [ ] P5.5 questions → questions.md
 - [ ] P6 §1-§4 → guide-parts/01-04-overview.md
 - [ ] P6 §5 batch 01 (S1–S6) → guide-parts/05-backend-01.md
@@ -184,7 +184,7 @@ Phase 5 and 6 fill in their lines when they plan their units. Part files are alw
 
 Whenever `P6.5` is unticked by this table or by the delta, **delete `audit.md`**: the audit then runs every check again, not only its old `FAIL` lines.
 
-**6. Branch on resume.** A resume never creates a second branch. If the current branch is the recorded one, P3 stays ticked. Otherwise P3 runs again, and its case table finds the recorded branch as the reusable one; uncommitted changes still stop it (Phase 3 step 1).
+**6. Branch on resume.** A resume never creates a second branch. If the current branch is the recorded one, P3 stays ticked. Otherwise P3 runs again, and its case table finds the recorded branch as the reusable one; uncommitted changes send it to a worktree (Phase 3 step 1). A recorded `worktree=` is reused as-is.
 
 **7. Ticket delta** — a changed ticket must never throw away hours of research for one new comment:
 
@@ -220,7 +220,7 @@ Write the one-line plan on the `Plan:` line and in chat.
 - ❌ Citing line numbers from memory without re-reading the file.
 - ❌ Compressing sections away because "the ticket is small". Even a 1-file change gets the full mental-model + manual-test-plan treatment — the guide is a *learning* document.
 - ❌ Carrying forward project-specific facts from a previous session (specific branch names, service names, realm names, etc.) when the current repo is a different one — always re-discover.
-- ❌ Skipping the §2 reproduction on a `review`-mode ticket — the fix can't be proven without seeing the bug first.
+- ❌ Skipping the §2 reproduction on a `rework`-mode ticket — the fix can't be proven without seeing the bug first.
 - ❌ **Guessing §2 reproduction steps.** Steps come from tester/BA verbatim, or from a reproduction you actually executed and watched fail this run. Code-reading-derived steps without the `⚠️ UNVERIFIED` marker + §3 question are a defect, however plausible they look.
 - ❌ Writing §7 tests as prose ("assert it returns the right value") instead of a real, copy-pasteable test code block in the project's framework.
 - ❌ **Emitting any §5/§6 step that changes code as prose bullets with no fenced before/after block** (e.g. "Add field X to Y.java"). Show the actual before/after code — this is the #1 rejected pattern (see Code-block mandate + Phase 6.5 gate).
@@ -228,7 +228,7 @@ Write the one-line plan on the `Plan:` line and in chat.
 - ❌ Skipping the Phase 6.5 self-audit gate and handing over a guide with zero or near-zero fenced code blocks.
 - ❌ Leaving seed timing implicit — §8 must say run **before / between / after** and why.
 - ❌ Force-pushing or rewriting history on any shared branch.
-- ❌ Silently stashing or discarding the user's uncommitted changes during Phase 3.
+- ❌ Silently stashing or discarding the user's uncommitted changes during Phase 3, or stopping because of them — use a worktree (`references/worktree.md`).
 - ❌ Creating the in-repo symlink **before** Phase 3 has checked out the ticket branch, or **before** confirming `<anchor>/tackle/` is gitignored. (The ticket folder itself is created in Phase 2 and lives outside the repo, so it's exempt.)
 - ❌ Asking the user for a storage location twice — the folder is chosen once in Phase 2; Phase 4 never re-prompts.
 - ❌ Blocking on a flag the user didn't pass. Every parameter has a default; `/tackle:spec PROJ-1234` alone must run end to end.

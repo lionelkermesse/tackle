@@ -2,7 +2,7 @@
 
 ## Phase 7 — Seed files (conditional)
 
-Write seed files **only if the guide's §8 concludes that a manual test — or the §2 review-mode reproduction — needs DB data the live/local system doesn't already have**. Otherwise skip this phase.
+Write seed files **only if the guide's §8 concludes that a manual test — or the §2 rework-mode reproduction — needs DB data the live/local system doesn't already have**. Otherwise skip this phase.
 
 **Carry the run-timing decision from §8 into the seed files themselves.** Whatever §8 decided (run **before** starting / **between** backend and manual / **after** implementation), echo it as a header comment at the top of `seed.sh` (e.g. `# Run BEFORE §2 reproduction — needs a fund still in EXPECTED status`) so the user can't run it at the wrong moment. If the seed depends on a migration the implementer adds in §5 (the "between" case), the comment must say which migration must exist first.
 
@@ -31,7 +31,7 @@ The live-table facts come from `db.md` (re-query only what it lacks). Tick `P7 s
 
 Print a tight summary to the user:
 
-- ✓ Mode: `new` | `review` (and, if inferred, the one-line reason — e.g. "review, from QA-bounce comment").
+- ✓ Mode: `new` | `rework` (and, if inferred, the one-line reason — e.g. "rework, from QA-bounce comment").
 - ✓ Language: the resolved `--lang` code, and the base branch used (plus whether it came from `--base-branch` or auto-detection).
 - ✓ Related tickets swept (count + refs), and attachments retrieved (images / documents), with any `⚠️` that were skipped.
 - ✓ Branch you're on (`<KEY>` or the round branch `<KEY>-v<N>`, its origin — base branch or previous round's tip — and confirmation it's rebased on `origin/<base-branch>` at `<short-sha>`).
@@ -45,7 +45,7 @@ Print a tight summary to the user:
 - ✓ AI commit guard: `already active` | `installed (verified)` | `⚠️ <warning from Phase 1 step 10>`.
 - ✓ Suggested commit message (one line, project convention). **With a `SPEC BLOCKER`, print instead:** `⛔ Commit blocked — fix the spec setup first: <check> → <fix>, then re-run /tackle:spec with the same flags.` Never offer a commit message while the blocker stands, and if asked to commit anyway, refuse and repeat the fix.
 - ✓ Requirements: `<n>` (`<n>` open), all covered per §4 — or the uncovered ones. Questions: `<n>` answered / `<n>` on default — *"fill `Answer:` lines in `questions.md` and re-run `/tackle:spec <KEY>` to update the guide; research is not redone."* Audit: `pass` or the `FAIL` lines of `audit.md`.
-- → Pointer: *"Open `<tackle-folder>/implementation-guide.md` (or, in the IDE, `<anchor>/tackle/<folder-name>/implementation-guide.md`) and start at §1 — Mental model."* New/review mode also add: *"Or let an agent apply it: `/tackle:impl <folder-name>`."*
+- → Pointer: *"Open `<tackle-folder>/implementation-guide.md` (or, in the IDE, `<anchor>/tackle/<folder-name>/implementation-guide.md`) and start at §1 — Mental model."* New/rework mode also add: *"Or let an agent apply it: `/tackle:impl <folder-name>`."*
 
 Tick `P8 summary`. Leave `spec-progress.md` and the phase files in the ticket folder: they let a later run resume or update the guide, and `tackle:impl` / `tackle:analyse` read `requirements.md`.
 
