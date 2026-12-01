@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="410" viewBox="0 0 860 410" role="img" aria-label="Example tackle session">
+<rect width="100%" height="100%" rx="12" fill="#0B1220"/>
+<rect width="100%" height="36" rx="12" fill="#111A2E"/><rect y="24" width="100%" height="12" fill="#111A2E"/>
+<circle cx="22" cy="18" r="6" fill="#F87171"/><circle cx="42" cy="18" r="6" fill="#FBBF24"/><circle cx="62" cy="18" r="6" fill="#34D399"/>
+<text x="430.0" y="23" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="12" fill="#64748B">example session — any agent, any window size</text>
+<text x="22" y="70" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#E2E8F0" xml:space="preserve">❯ /tackle:spec PROJ-1234</text>
+<text x="22" y="92" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#94A3B8" xml:space="preserve">Tracker: jira (ref shape) · Mode: rework — QA comment 2026-11-20 &quot;still broken for auditors&quot;</text>
+<text x="22" y="114" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#94A3B8" xml:space="preserve">Context plan: W=128k, E≈190k → delegate (research 5 workers, guide 6 parts)</text>
+<text x="22" y="136" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#34D399" xml:space="preserve">✓ P1 discover → context.md</text>
+<text x="22" y="158" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#34D399" xml:space="preserve">✓ P2 fetch → PROJ-1234.md, comments.md, 3 attachments read, 2 related tickets</text>
+<text x="22" y="180" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#34D399" xml:space="preserve">✓ P3 branch PROJ-1234-v2 (round 2, from PROJ-1234 tip, rebased on origin/develop)</text>
+<text x="22" y="202" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#34D399" xml:space="preserve">✓ P5 requirements → requirements.md (R1–R6, 1 open → Q1)</text>
+<text x="22" y="224" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#34D399" xml:space="preserve">✓ P5 backend → research/backend.md — 7 sites</text>
+<text x="22" y="246" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#FBBF24" xml:space="preserve">  … interrupted (context full)</text>
+<text x="22" y="268" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#E2E8F0" xml:space="preserve">❯ /tackle:spec PROJ-1234</text>
+<text x="22" y="290" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#94A3B8" xml:space="preserve">Resuming PROJ-1234-v2 at P5 frontend</text>
+<text x="22" y="312" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#34D399" xml:space="preserve">✓ P5 frontend · tests+reuse · conflicts · repro</text>
+<text x="22" y="334" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#34D399" xml:space="preserve">✓ P6 guide 6/6 parts → implementation-guide.md (41 fenced blocks)</text>
+<text x="22" y="356" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#34D399" xml:space="preserve">✓ P6.5 audit: 13/13 pass · every requirement covered by a step and a test</text>
+<text x="22" y="378" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" fill="#7DD3FC" xml:space="preserve">→ Open implementation-guide.md, or let an agent apply it: /tackle:impl PROJ-1234-v2</text>
+</svg>

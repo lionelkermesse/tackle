@@ -1,5 +1,24 @@
 {
   "name": "tackle",
-  "description": "Ticket workflow: spec writes the implementation guide, impl applies it, review checks the change, analyse audits an implementation, secaudit audits security — all context-window aware.",
-  "version": "1.14.0"
+  "description": "From ticket to merged code with any AI coding agent, even a local model with a 128k context window: spec writes the implementation guide, rework handles tickets sent back by QA, impl applies it, review checks the change, analyse audits an implementation, secaudit audits security.",
+  "version": "1.15.0",
+  "author": {
+    "name": "Lionel KEMINSE"
+  },
+  "homepage": "https://lionelkermesse.github.io/tackle/",
+  "repository": "https://github.com/lionelkermesse/tackle",
+  "license": "MIT",
+  "keywords": [
+    "tickets",
+    "implementation-guide",
+    "code-review",
+    "local-llm",
+    "small-context",
+    "llm",
+    "jira",
+    "github",
+    "gitlab",
+    "security-audit",
+    "agent-skills"
+  ]
 }

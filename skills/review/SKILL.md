@@ -1,7 +1,7 @@
 ---
 name: review
-description: Review a merge/pull request or a branch against its ticket, locally and read-only — works unit by unit and writes every finding to the ticket folder the moment it is verified, so the report grows while you watch and an interrupted run resumes. Sized to the model's context window (inline or subagents), every finding verified against the code with a fix snippet, a time cap on every check. Posts to the MR/PR only with `--post`, batch by batch, each batch shown and confirmed first.
-argument-hint: "<MR/PR number | URL | branch | TICKET-REF> [--base=<branch>] [--ticket=<REF>] [--ticket-dir=<path>] [--lang=en[,fr,…]] [--depth=quick|normal|deep] [--build] [--post[=summary|inline]] [--post-from=<pass|file>] [--fresh] [--context=<tokens>]"
+description: Review a merge/pull request or a branch against its ticket, locally and read-only — works unit by unit and writes every finding to the ticket folder the moment it is verified, so the report grows while you watch and an interrupted run resumes. Sized to the model's context window (inline or subagents), every finding verified against the code with a fix snippet, a time cap on every check. Posts to the MR/PR only with `--post`, batch by batch, each batch shown and confirmed first. This is a code review — not the `rework` mode of tackle:spec, which writes a fix guide for a ticket QA sent back.
+argument-hint: "[MR/PR number | URL | branch | TICKET-REF] [--base=<branch>] [--ticket=<REF>] [--ticket-dir=<path>] [--lang=en[,fr,…]] [--depth=quick|normal|deep] [--build] [--post[=summary|inline]] [--post-from=<pass|file>] [--fresh] [--context=<tokens>]"
 ---
 
 # /tackle:review — Local, context-safe code review
@@ -24,9 +24,9 @@ AI-agnostic: *subagent* means whatever your runtime offers (Claude Code `Agent`,
 
 | Parameter | Flag | Default |
 |---|---|---|
-| Target | positional | **required** — MR/PR number (`12`, `!12`, `#12`), its URL, a branch name, or a ticket ref (its newest round branch) |
+| Target | positional | MR/PR number (`12`, `!12`, `#12`), its URL, a branch name, or a ticket ref (its newest round branch). **Absent → the current branch** (`git branch --show-current`), and its open MR/PR if the forge has one for it. |
 | Base branch | `--base=` | the MR/PR target branch; for a branch target, tackle:spec Phase 1 step 6 detection |
-| Ticket | `--ticket=` | first `[A-Z][A-Z0-9]+-[0-9]+` in the branch name, else in the MR title |
+| Ticket | `--ticket=` | the ticket id in the **branch name** (first `[A-Z][A-Z0-9]+-[0-9]+`, e.g. `PROJ-1234` in `PROJ-1234-v2`), else in the MR title, else in the MR description. None anywhere → review **without a ticket** (Phase 1 step 5) — a missing ticket is never a reason to stop or to ask. |
 | Ticket store | `--ticket-dir=` | `$TICKET_DIR`, else `$HOME/Documents/tickets` (or the legacy `$HOME/Documents/clickUp` when only that one exists) |
 | Languages | `--lang=` | `en` only. `--lang=<code>[,<code>…]` (e.g. `--lang=fr`, `--lang=en,fr`) writes **exactly** one file per listed language, same content — no more, no fewer. Never add a language that was not passed. |
 | Depth | `--depth=` | `normal`. `quick` = HIGH+ only, no verify pass. `deep` = every finding verified by a second reader, runtime checks allowed, plus `--build`. |
@@ -54,7 +54,8 @@ AI-agnostic: *subagent* means whatever your runtime offers (Claude Code `Agent`,
 2. **Branch** → `git fetch origin <branch>`; base from `--base` or detection.
 3. **Ticket ref** → the highest round branch `<REF>` / `<REF>-v<N>` that exists (round convention: tackle:spec Phase 2).
 4. Diff range = `origin/<base>...origin/<source>` (three dots: only the branch's own changes). Record base sha and head sha.
-5. **Ticket folder** = `<store>/<REF>` for round 1, `<store>/<REF>-v<N>` when the branch is round N. Create it if missing, and its in-repo symlink exactly per tackle:spec Phase 4 (ignore check first, never overwrite). In a worktree, the symlink goes in the worktree you are running in.
+5. **Ticket** — `--ticket`, else the id in the source branch name, else in the MR title or description. Found → say `Ticket: <REF> (from branch name)` in one line and go on; **do not ask the user to confirm it**. None → `Ticket: none — spec conformance from the MR description only`, the folder is `<store>/<branch name, / replaced by ->` and step 8 is skipped. Never stop the review for a missing ticket.
+   **Ticket folder** = `<store>/<REF>` for round 1, `<store>/<REF>-v<N>` when the branch is round N. Create it if missing, and its in-repo symlink exactly per tackle:spec Phase 4 (ignore check first, never overwrite). In a worktree, the symlink goes in the worktree you are running in.
 6. **Passes — every review run gets its own numbered file, never an overwrite.** Report files are `<folder>/review-MR<n>-<pass>.<lang>.md` (MR/PR target) or `<folder>/review-<branch>-<pass>.<lang>.md`, `<pass>` counting from `0`: the first review of that MR is pass 0, the next one pass 1, and so on. List what exists first:
    ```bash
    ls "<folder>"/review-MR<n>-*.*.md 2>/dev/null     # existing passes
@@ -71,7 +72,7 @@ AI-agnostic: *subagent* means whatever your runtime offers (Claude Code `Agent`,
    - With `--post`, the **latest pass** is finished (its status line no longer says `⏳`, or its checkpoint has every unit at `- [r]` or later) **and** its title names the current head → **post-only run** on that pass: no review at all, no new file, go straight to Phase 7 with every verified finding not yet `posted`, as **one** preview. This is how an unattended review gets posted afterwards: run it without `--post`, come back, run the same command with `--post`.
    - The checkpoint exists, is unfinished, its `head=` is the current head sha, and no `--fresh` → **resume** the pass it records: skip every ticked line, continue. Say `Resuming review pass <pass> at <line>` in one line. The live file already holds the findings of the ticked units — do not review them again.
    - Otherwise → **new pass** (next pass number; `--fresh` also starts a new pass). When an earlier pass exists, this is a **re-review**: its findings are checked against the current head first (Phase 3), and — when the earlier pass names an older head — only the files changed since that head are reviewed again. Earlier pass files are never modified (the one exception: the `posted` marks of a `--post-from` run).
-8. **Ticket context** (feeds spec-conformance): `<folder>/<REF>.md`, `comments.md`, `requirements.md` (numbered `R<n>` with scenarios — check the diff against them) and `implementation-guide.md` if present. Missing and the tracker is reachable → fetch read-only per tackle:spec Phase 2. Unreachable → continue with the MR description, and say so in the report header.
+8. **Ticket context** (feeds spec-conformance): `<folder>/<REF>.md`, `comments.md`, `requirements.md` (numbered `R<n>` with scenarios — check the diff against them) and `implementation-guide.md` if present. Missing and the tracker is reachable → fetch read-only per tackle:spec Phase 2. Unreachable, or the ticket cannot be fetched → continue with the MR description, and say so in the report header. Never stop for it.
 9. **Previous round:** a `review-*.md` in an earlier round folder → its findings are checked like a re-review's (Phase 3).
 
 ## Phase 2 — Inventory, brief, live report

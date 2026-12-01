@@ -12,6 +12,7 @@ Something was (supposedly) built. The job is to determine **how complete and how
 
 **Sibling files** (paths relative to this skill's directory — your runtime tells you where that is):
 - `../spec/SKILL.md` — owns discovery, ticket-tracker and Figma fetch, rounds, symlink, DB inspection, attachment reading and markdown rules. It is a router: each phase lives in `../spec/phases/` (its phase table says which file) and Appendix A in `../spec/appendix-api.md`. This skill points at its phases; read **only** the file of the phase named.
+- `../../references/worktree.md` — auditing a branch that is not checked out (Phase 3).
 - `../../references/context-budget.md` — the inline-or-delegate decision. **Read it in full before Phase 5.**
 
 **If that file cannot be read:** window `W` = `--context`, else what the runtime states, else `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, else **128000 — never assume more**. Inline only when the whole job fits in 60% of `W`.
@@ -58,10 +59,11 @@ with the **status history** call of the tracker's adapter in `../../references/t
 
 ## Phase 3 — Check out what is audited
 
-1. `git status` — uncommitted changes → surface them and ask; never stash silently.
-2. `git fetch`, then check out **the ticket branch** (newest round, `<REF>` / `<REF>-v<N>`) if it exists — locally, else `origin/<branch>` tracking. That branch *is* the implementation under audit.
-3. No ticket branch anywhere → the work was presumably merged: check out `<base-branch>` and `git pull --rebase`.
-4. Record `<branch>@<short-sha>` — the report cites it.
+Never switch the branch of the user's directory and never stash, discard or commit their changes.
+
+1. `git fetch`. The audited branch is **the ticket branch** (newest round, `<REF>` / `<REF>-v<N>`), local or `origin/<branch>`. No ticket branch anywhere → the work was presumably merged: audit `origin/<base-branch>`.
+2. The user's directory is already on that branch with a clean tree → audit there. Otherwise (another branch checked out, or uncommitted changes) → audit in a **worktree** per `../../references/worktree.md` (an existing worktree of that branch is reused; for a merged ticket, a detached worktree on `origin/<base-branch>`). Every test run, build and app start of Phases 4–6 happens there.
+3. Record `<branch>@<short-sha>` (and the worktree path, if any) — the report cites them.
 
 ## Phase 4 — Folder, symlink, database
 
@@ -108,7 +110,7 @@ Built from `analysis-evidence.md`, in the resolved `--lang`, citing `file.ext:li
    - Any level `NOT RUN` states the reason and which verdicts it caps at `⚠️ (unverified)`.
 6. **Remaining work & estimates** — numbered list of every ❌/⚠️ item: what's left concretely (files, tests, unknowns), estimate in **hours at 0.5h granularity** with a one-line justification each, then a total split **dev vs test/verification**. Add a ±risk note where an open question could swing the number.
 7. **Open questions & clarifications for the PO / BA** — numbered, each with the question, *why it matters*, and a **recommended default**. Source from spec ambiguities, mid-thread contradictions, and anything the tests surfaced that the ticket never specified. "No open questions" is written explicitly if true.
-8. **If work resumes** — one short paragraph: `<branch>@<short-sha>` audited, and the suggested next step (`/tackle:spec <REF> review` to fix the gaps, or ship as-is).
+8. **If work resumes** — one short paragraph: `<branch>@<short-sha>` audited, and the suggested next step (`/tackle:rework <REF>` for a fix guide covering the gaps, or ship as-is).
 
 ## Phase 7.5 — Self-audit gate (mandatory)
 

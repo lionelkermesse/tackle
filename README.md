@@ -1,146 +1,411 @@
-# tackle
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo-light.svg" alt="tackle" width="420">
+  </picture>
+</p>
 
-A ticket workflow for AI coding agents, packaged as a Claude Code plugin. It turns a tracker ticket into an implementation guide, applies the guide, reviews the change, and audits an existing implementation against its specification.
+<p align="center">
+  <b>From ticket to merged code — with any AI coding agent, even a local model with a 128k context window.</b><br>
+  Turn a tracker ticket into a step-by-step implementation guide, apply it, review the change and audit it.<br>
+  Plain-Markdown skills. Resumable. Read-only on your tracker. Nothing AI-related ever reaches your git history.
+</p>
 
-The skills are plain Markdown and name no assistant-specific tool as a requirement, so other agents that read `SKILL.md` files can follow them too.
+<p align="center">
+  <a href="https://github.com/lionelkermesse/tackle/releases"><img alt="Release" src="https://img.shields.io/github/v/release/lionelkermesse/tackle?color=6366F1&label=release"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-14B8A6"></a>
+  <a href="https://github.com/lionelkermesse/tackle/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/lionelkermesse/tackle?color=FBBF24"></a>
+  <a href="https://github.com/lionelkermesse/tackle/commits"><img alt="Last commit" src="https://img.shields.io/github/last-commit/lionelkermesse/tackle?color=64748B"></a>
+  <img alt="Agents" src="https://img.shields.io/badge/agents-19%2B-6366F1">
+  <img alt="Trackers" src="https://img.shields.io/badge/trackers-8-14B8A6">
+  <img alt="Runs on local models" src="https://img.shields.io/badge/runs%20on-local%20LLMs-22C55E">
+  <img alt="Context" src="https://img.shields.io/badge/context-128k%20→%201M-0EA5E9">
+  <a href="https://lionelkermesse.github.io/tackle/"><img alt="Docs" src="https://img.shields.io/badge/docs-online-0F172A"></a>
+</p>
 
-## Commands
+<p align="center">
+  <b>English</b> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a>
+</p>
 
-| Command | What it does | Edits code? |
+<p align="center">
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#-commands">Commands</a> ·
+  <a href="#%EF%B8%8F-how-it-works">How it works</a> ·
+  <a href="#-made-for-local-models-with-a-small-context">Local models</a> ·
+  <a href="https://lionelkermesse.github.io/tackle/">Documentation</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="#-faq">FAQ</a>
+</p>
+
+<p align="center">
+  <img src="assets/demo.svg" alt="Example session: /tackle:spec runs, is interrupted, and resumes where it stopped" width="860">
+</p>
+
+---
+
+## ✨ What is tackle?
+
+**tackle** is a set of six skills that take a ticket from your tracker all the way to reviewed code:
+
+| | Command | What you get |
 |---|---|---|
-| `/tackle:spec <REF> [new\|rework]` | Fetches the ticket from its tracker (ClickUp, Jira, GitHub, GitLab, Azure DevOps, Linear, YouTrack, or a local file), analyses the codebase and writes a step-by-step `implementation-guide.md` (Why → What, before/after code blocks, tests, manual test plan, commit message), plus numbered `requirements.md` and `questions.md`. Creates the ticket branch. Resumes from `spec-progress.md` after an interrupt or a compaction. | No |
-| `/tackle:rework <REF>` | For a ticket QA, review or the PO sent back: reproduces the defect first, then writes the guide for the fix on the next round branch (`-v2`, `-v3`…). Same as `/tackle:spec <REF> rework`. Not a code review. | No |
-| `/tackle:impl <REF>` | Applies that guide step by step, builds, runs the tests and reports what is left. Resumes from `progress.md` after a crash. | **Yes** — never commits |
-| `/tackle:review <MR\|branch\|REF>` | Reviews a merge/pull request or branch against its ticket. Every finding comes with a fix snippet. Writes `review-MR<n>-<pass>.<lang>.md` as it goes (a new numbered pass on each run — `-0`, `-1`, … — never overwriting an earlier one): each finding lands in the file as soon as it is verified, and an interrupted run resumes. Every check has a cap, so one doubtful finding cannot eat the run. Writes to file by default; `--post` also publishes the findings on the MR/PR batch by batch while the review runs, each batch after a preview and your confirmation (the run waits for your answer — for an unattended run, skip `--post` and re-run with it afterwards: it posts from the file without reviewing again). | No |
-| `/tackle:analyse <REF>` | Audits how complete and correct an implementation is: spec items, timeline, test pyramid, live UI walk, hours remaining, open questions. Writes `analysis-report.md`. Also reached through `/tackle:spec <REF> analyse`. | No |
-| `/tackle:secaudit [repo] [-b branch]` | Security audit of a repository of any stack (Java/Kotlin, Node/TypeScript, Python, .NET, Go, Ruby, PHP; React/Angular/Vue/Svelte; any OAuth/OIDC identity provider) against 155 controls mapped to OWASP Top 10, OWASP API Security Top 10, ASVS and CWE: attack-surface inventory, test runs, optional live probing, a report with a fix and a test per flaw, and `--verify` to re-check a fix branch. | No |
+| 📝 | `/tackle:spec PROJ-1234` | A novice-friendly **implementation guide**: why each change, then the exact before/after code, tests, a manual test plan and the commit message. Plus the ticket branch. |
+| 🔁 | `/tackle:rework PROJ-1234` | For a ticket QA sent back: **reproduce the defect first**, then a guide for the fix on the next round branch (`-v2`, `-v3`…). |
+| 🛠️ | `/tackle:impl PROJ-1234` | The guide **applied** step by step, built and tested. Never commits. |
+| 🔍 | `/tackle:review 42` | A **code review** of an MR/PR or branch: every finding verified, each with a fix snippet. Optionally posted as comments. |
+| 📊 | `/tackle:analyse PROJ-1234` | An **implementation audit**: what is done, what is missing, test pyramid, timeline, hours left. |
+| 🛡️ | `/tackle:secaudit ./repo` | A **security audit** against 155 controls (OWASP Top 10, API Top 10, ASVS, CWE) with a fix and a test per flaw. |
 
-Typical flow: `spec` → `impl` → `review` → you commit. Do not confuse `/tackle:review` (a **code review** of a branch or MR) with `/tackle:rework <REF>` (= `/tackle:spec <REF> rework`: a ticket QA sent back — reproduce the defect, then a new guide for the fix). Use `analyse` when something already exists and you need to know where it stands, and `secaudit` for a security audit of a whole repository.
+It is built for real-world constraints: **small local models** (a 128k-token window), long tickets with attachments, sessions that get interrupted, and workplaces where **no AI file may ever be committed**.
 
-## Context-window aware
+### 🏠 Made for local models with a small context
 
-`spec`, `impl`, `review`, `analyse` and `secaudit` measure the model's context window before the heavy work (from `--context=`, the runtime, or the env, defaulting to 128k) and estimate the size of the job. A job that fits runs in one pass. A bigger one is split across fresh subagents sized to the window, with checkpoints in the ticket folder so nothing is lost if one dies. The rules are in [`references/context-budget.md`](references/context-budget.md).
+Most agent workflows assume a frontier model with a huge window. tackle was developed and is used daily on a **128k-token Qwen3-Coder served by vLLM** — a model that used to die halfway through a long ticket with *"Context limit reached"*. Everything in tackle is designed so that does not happen:
 
-## Resuming `spec`
+| Problem on a small window | What tackle does |
+|---|---|
+| The instructions alone eat the window | `spec` is a small router plus one file per phase, loaded only when that phase runs (about 10–14k tokens at a time instead of ~36k for the whole skill) |
+| One big job does not fit | Each command measures the window, estimates the work, and splits it across **fresh subagents sized to the window** — or works in one pass when it fits |
+| A compaction wipes what the model learned | Research, requirements, findings and progress are **written to files as they are produced**; later steps read the files, not the model's memory |
+| The session dies anyway | Run the same command again: it **resumes at the first unfinished step** |
+| One rabbit hole burns the whole budget | Every check has a **cap** (e.g. 5 tool calls per review finding); what cannot be settled is reported with the command to settle it |
+| Build and test logs flood the context | Output goes to a log file; only the exit code and the error lines are read |
 
-`spec` writes each phase's result to the ticket folder before going on, the way OpenSpec and Spec Kit keep their state in files: `context.md`, `db.md`, `requirements.md` (R1…Rn with GIVEN/WHEN/THEN), `research/*.md` (verbatim code at every edit site), `questions.md`, then the guide one part at a time in `guide-parts/` and the check results in `audit.md`. `spec-progress.md` ticks each one. Interrupt it, compact, or let a worker die, then run the same command again: it continues at the first unticked line without asking again what it already decided.
+The same skills scale up untouched: on a 1M-token frontier model they simply run in one pass. → [Local and small models](docs/guides/context-window.md)
 
-- A new comment or attachment does not restart the work: the requirements are updated in place, and only the guide parts that cover a changed requirement are rewritten.
-- Fill the `Answer:` lines of `questions.md` and re-run to update the guide with your answers. `--clarify` asks the top 5 questions up front instead.
-- `--redo=<phase>` redoes one phase onward; `--restart` redoes everything (the downloaded ticket is kept).
-- Every guide step and test carries `Covers: R<n>`; the audit fails when a requirement has no step or no test. `impl`, `review` and `analyse` read `requirements.md` too.
+### Why tackle?
 
-## Where things go
+- 🏠 **Runs on local models.** Built and used daily on a 128k-token local model: every skill measures the window and either works in one pass or splits the job across fresh subagents. No more *"Context limit reached"* halfway through — and on a 1M frontier model it just runs in one pass.
+- 💾 **Everything is a file, so everything resumes.** Each phase writes its result to the ticket folder before the next starts. Interrupt, compact or crash — run the same command again and it continues at the first unfinished step.
+- 🧾 **Code, not prose.** Guides show real before/after code read from your files, and real test code — never *"add a field to X"*. A self-audit gate rejects a guide that does not.
+- 🎯 **Traceable.** Requirements are numbered (`R1…Rn`, GIVEN/WHEN/THEN); every guide step and test says which one it `Covers:`, and the audit fails if a requirement has no step or no test.
+- 🔒 **Safe by default.** Read-only on the tracker, Figma and the forge. Never commits, never pushes. Reviews post comments only when you pass `--post` and say yes to the preview.
+- 🙈 **No AI trace in your repo.** Ticket folders live outside the repo (symlinked into the IDE), and a global git hook refuses any commit that stages an AI file.
+- 🤝 **Agent-agnostic.** Plain Markdown that names no assistant-specific tool. One installer wires it into Claude Code, Codex, Gemini CLI, Cursor, opencode, Copilot CLI and [13 more](#-works-with).
 
-Everything for one ticket lives in one folder outside the repo, `$TICKET_DIR/<REF>` (default `~/Documents/tickets/<REF>`; an existing `~/Documents/clickUp` keeps being used), with `<REF>-v2`, `-v3`, … for later rounds. A symlink at `<repo>/.idea/tackle/<folder>` lets the IDE browse it. Nothing tackle writes is meant to be committed.
+---
 
-## Files
+## 🚀 Quick start
 
-```
-tackle/
-├── README.md
-├── install.sh                     (chmod +x after copying)
-├── .claude-plugin/plugin.json
-├── references/
-│   ├── context-budget.md
-│   ├── worktree.md
-│   └── trackers.md
-└── skills/
-    ├── rework/SKILL.md        (routes to spec with mode rework)
-    ├── spec/                  SKILL.md (router), appendix-api.md,
-    │                          phases/01-discover … 08-finish.md (8 files)
-    ├── impl/SKILL.md
-    ├── review/SKILL.md
-    ├── analyse/SKILL.md
-    └── secaudit/              SKILL.md + GUIDE.md, checklist.md, fix-templates.md,
-                               state.py, probe.sh, jwt_scan.py
-```
-
-## Install
-
-Put the tackle folder somewhere permanent — recommended `~/.local/share/tackle` (not inside an agent's skills folder) — then run its installer from there:
+**1. Get it** — any permanent folder works; `~/.local/share/tackle` is the convention:
 
 ```bash
-cd ~/.local/share/tackle
-./install.sh             # detects your agents, shows a list, you pick
+git clone https://github.com/lionelkermesse/tackle.git ~/.local/share/tackle
 ```
 
+**2. Install it** for the agents on your machine — the installer detects them and lets you pick:
+
+```bash
+cd ~/.local/share/tackle && ./install.sh
 ```
+
+```text
 tackle — choose the agents to install for (✓ = detected on this machine):
    1) [✓] claude       Claude Code              → ~/.claude/skills
    2) [ ] codex        Codex CLI                → ~/.agents/skills
-   3) [ ] gemini       Gemini CLI               → ~/.gemini/skills
+   6) [✓] opencode     opencode                 → ~/.config/opencode/skills
    …
 Enter = detected (1 6)  ·  numbers e.g. 1 3 5  ·  a = all  ·  q = quit
 ```
 
-| Option | Effect |
-|---|---|
-| `--list` | Supported agents and which were detected |
-| `--only codex,gemini` | Just those agents (ids from `--list`) |
-| `-y` | No prompt: every detected agent |
-| `--all` | Every agent in the list |
-| `--dry-run` | Show what would change, change nothing |
-| `--uninstall` | Remove tackle from the selected agents (the real files stay) |
+> [!NOTE]
+> **Claude Code only?** Install it in one step, without cloning:
+>
+> ```text
+> /plugin install tackle --marketplace lionelkermesse/tackle
+> ```
+>
+> The clone + installer above also covers every other agent.
 
-What it does per agent:
+**3. Use it** — in Claude Code:
 
-- **Claude Code** — links the folder as a plugin: `~/.claude/skills/tackle` → tackle home. Commands: `/tackle:spec`, `/tackle:rework`, `/tackle:impl`, `/tackle:review`, `/tackle:analyse`, `/tackle:secaudit`.
-- **Every other agent** (Codex, Gemini CLI, Antigravity, Cursor, opencode, Copilot CLI, Windsurf, Qwen Code, Kiro, Amp, Goose, Droid, Crush, Devin, Mistral Vibe, Roo, Junie, and anything reading `~/.agents/skills`) — writes small pointer skills, `tackle-spec`, `tackle-rework`, `tackle-impl`, `tackle-review`, `tackle-analyse`, `tackle-secaudit`, into that agent's global skills folder. Each one tells the agent to read the real `SKILL.md` in tackle home. Invoke them the way that agent invokes skills (e.g. `/tackle-spec PROJ-1234`, or "use tackle-spec for PROJ-1234").
-
-Agents marked soft (Antigravity, Copilot, Roo, Junie, the shared `~/.agents/skills` folder) are shown but never pre-selected, because their presence can't be detected reliably. Pick them by number or `--only`.
-
-The installer never overwrites a folder it did not create (it marks its own with `.tackle-shim`), and is safe to re-run. **Edit the real files in tackle home; every agent sees the change without reinstalling.** If you move tackle home, re-run the installer.
-
-Manual alternative for Claude Code only: `ln -s ~/.local/share/tackle ~/.claude/skills/tackle`, then `claude plugin list | grep -A4 tackle` (expect `✔ loaded`). For one session without installing: `claude --plugin-dir ~/.local/share/tackle`.
-
-**opencode** asks before reading files outside the project, so the first `tackle-*` call prompts for access to tackle home (and the ticket folder). To allow them once and for all, add to `~/.config/opencode/opencode.json`:
-
-```json
-"permission": {
-  "external_directory": {
-    "~/.local/share/tackle/**": "allow",
-    "~/Documents/tickets/**": "allow"
-  }
-}
+```text
+/tackle:spec PROJ-1234
 ```
 
-opencode also loads skills from `~/.claude/skills`, so with the Claude Code plugin installed it lists tackle twice (`spec`, `impl`… and `tackle-spec`, `tackle-impl`…). Both work. To keep only the `tackle-*` ones, set `export OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1` — note that it hides every Claude Code skill from opencode.
+In other agents, call the `tackle-spec` skill the way that agent calls skills (`/tackle-spec PROJ-1234`, or *"use tackle-spec for PROJ-1234"*).
+
+The first run asks for your tracker credentials if they are missing, keeps them in your shell profile, and never asks again. **Update** later with `git pull` — every agent sees the change without reinstalling.
+
+> [!TIP]
+> Running a local model? Tell tackle its real window once — `--context=128k` — or let it read it from your agent. See [Local and small models](docs/guides/context-window.md).
+
+---
+
+## 🔄 The workflow
+
+```mermaid
+flowchart LR
+    T[("🎫 Ticket")] --> S["/tackle:spec"]
+    S --> G["📄 implementation-guide.md<br/>+ branch"]
+    G --> I["/tackle:impl"]
+    I --> C["💻 code changes"]
+    C --> R["/tackle:review"]
+    R --> Y(["✅ you commit"])
+    Q{{"QA sends it back"}} --> RW["/tackle:rework"]
+    RW --> G
+    C -. "where does it stand?" .-> A["/tackle:analyse"]
+```
+
+Use `analyse` when something already exists and you need to know where it stands, and `secaudit` for a security audit of a whole repository.
+
+> [!IMPORTANT]
+> `/tackle:review` is a **code review** of a branch or MR/PR. `/tackle:rework` is for a **ticket** QA sent back: it reproduces the defect and writes a new guide for the fix. They are different jobs.
+
+---
+
+## 🧭 Commands
+
+### `/tackle:spec` — ticket → implementation guide
+
+```text
+/tackle:spec PROJ-1234                      # detects new vs. rework from the comments
+/tackle:spec PROJ-1234 --lang=fr            # write the guide in French
+/tackle:spec PROJ-1234 --clarify            # ask me the top open questions first
+/tackle:spec PROJ-1234 --base-branch=develop
+/tackle:spec PROJ-1234 --redo=guide         # keep the research, rewrite the guide
+```
+
+Fetches the ticket with its comments, attachments (PDF, Word, Excel, screenshots), linked tickets and Figma mockups; inspects the codebase and the local database; then writes an 11-section guide: mental model · reproduction (rework) · open questions · overview with a requirement coverage matrix · backend steps · frontend steps · automated tests · seed data · manual test plan · commit & PR · troubleshooting. → [Full reference](docs/commands/spec.md)
+
+### `/tackle:rework` — a ticket that came back
+
+```text
+/tackle:rework PROJ-1234
+```
+
+Same engine as `spec`, mode fixed to rework: the defect is reproduced from the tester's steps (or live, or explicitly marked *unverified*), the regression test comes first, and the guide lands on the next round branch so the previous round stays untouched. → [Reference](docs/commands/rework.md)
+
+### `/tackle:impl` — apply the guide
+
+```text
+/tackle:impl PROJ-1234
+/tackle:impl PROJ-1234 --only=§5           # backend only
+```
+
+Applies every step, runs the build lines and the tests, ticks a checkpoint after each step, and reports what is left for you (manual tests, seeds, open questions). If another branch is checked out, it works in a **git worktree** instead of switching yours. → [Reference](docs/commands/impl.md)
+
+### `/tackle:review` — code review
+
+```text
+/tackle:review 42                           # MR/PR number (or its URL)
+/tackle:review                              # the current branch
+/tackle:review 42 --lang=en,fr --depth=deep
+/tackle:review 42 --post                    # also post the findings, batch by batch, after a preview
+/tackle:review 42 --post-from=latest        # post an existing review file, no new review
+```
+
+Reviews unit by unit and writes each finding to `review-MR42-<pass>.en.md` **as soon as it is verified** — the file grows while you watch. Every check has a cap, so one doubtful finding cannot stall the run. Each re-run is a new numbered pass; the previous pass's findings are re-checked first. → [Reference](docs/commands/review.md)
+
+### `/tackle:analyse` — implementation audit
+
+```text
+/tackle:analyse PROJ-1234 --levels=unit,it,ui
+```
+
+Distils the spec into verifiable items, runs the test pyramid, walks the live UI, rebuilds the ticket's status timeline, and estimates the hours left plus the questions for the PO/BA. → [Reference](docs/commands/analyse.md)
+
+### `/tackle:secaudit` — security audit
+
+```text
+/tackle:secaudit https://github.com/acme/shop.git -b main
+/tackle:secaudit ./shop --live              # also probe a locally running instance
+/tackle:secaudit ./shop --verify            # re-check whether the findings are fixed
+```
+
+Any stack (Java/Kotlin, Node/TypeScript, Python, .NET, Go, Ruby, PHP; React, Angular, Vue, Svelte), any OAuth/OIDC identity provider. Every finding gets the attack it enables, a before/after fix, a regression test and an executable check. → [Reference](docs/commands/secaudit.md)
+
+---
+
+## 🧩 Works with
+
+<table>
+<tr><td valign="top" width="50%">
+
+**AI agents** — one installer, auto-detected
+
+| Agent | Installed as |
+|---|---|
+| Claude Code | native plugin (`/tackle:spec`) |
+| Codex CLI · Gemini CLI · Antigravity | `tackle-*` skills |
+| Cursor · Windsurf · Roo Code | `tackle-*` skills |
+| opencode · Crush · Goose · Amp | `tackle-*` skills |
+| GitHub Copilot CLI · JetBrains Junie | `tackle-*` skills |
+| Qwen Code · Kiro · Factory Droid | `tackle-*` skills |
+| Devin (terminal) · Mistral Vibe | `tackle-*` skills |
+| Anything reading `~/.agents/skills` | Cline, Warp, Zed, Pi… |
+
+</td><td valign="top" width="50%">
+
+**Ticket trackers** — read-only
+
+| Tracker | Access |
+|---|---|
+| Jira | Cloud and Data Center |
+| GitHub Issues | via `gh` |
+| GitLab Issues | via `glab` |
+| Azure DevOps Boards | PAT |
+| Linear | GraphQL, queries only |
+| ClickUp | API token |
+| YouTrack | token |
+| Local file / pasted text | `--tracker=local` |
+
+**Also:** Figma (mockups) · GitHub and GitLab MRs/PRs · OpenSpec and Spec Kit (optional).
+
+</td></tr>
+</table>
 
 Linux, macOS and WSL. Native Windows is not supported.
 
-## Requirements
+---
 
-| What | Needed for | How |
+## ⚙️ How it works
+
+### Everything is a file
+
+One folder per ticket **round**, outside the repo, symlinked into your IDE at `<repo>/.idea/tackle/<folder>`:
+
+```text
+~/Documents/tickets/PROJ-1234-v2/
+├── PROJ-1234.md · comments.md · related-tickets.md     ticket cache (refreshed every run)
+├── attachments/{jira,figma}/ · attachments.md           every file downloaded and read
+├── spec-progress.md                                     checkpoint: what is done, what was decided
+├── context.md · db.md                                   project and database facts
+├── requirements.md · questions.md                       R1…Rn with scenarios · Q1…Qn with defaults
+├── research/backend.md · frontend.md · tests.md …       the exact code at every edit site
+├── guide-parts/ → implementation-guide.md · audit.md    the guide, written part by part, then checked
+├── progress.md                                          impl checkpoint
+└── review-MR42-0.en.md · review-MR42-1.en.md            one file per review pass
+```
+
+That is what makes every run **resumable**: a phase is done only when its file exists and passes its check. A new comment on the ticket updates only the requirements it touches and rewrites only the guide parts that cover them. Fill an `Answer:` line in `questions.md`, re-run, and only the affected parts change.
+
+### Context-window aware
+
+```mermaid
+flowchart LR
+    W["measure window W<br/>--context → agent → env → 128k"] --> E["estimate the work E"]
+    E --> D{"fits in 60% of W?"}
+    D -- yes --> IN["one pass, inline"]
+    D -- "no, subagents available" --> DL["fresh subagents,<br/>batches sized to W"]
+    D -- "no subagents" --> CP["checkpointed inline:<br/>stop at ~70%, re-run resumes"]
+```
+
+The orchestrator keeps only the checkpoint and the workers' five-line replies; the workers read files, never the orchestrator's memory. Details: [references/context-budget.md](references/context-budget.md).
+
+### Safety
+
+| Area | Rule |
+|---|---|
+| Tracker, Figma, forge | **read-only** — HTTP GET (Linear: GraphQL queries only) |
+| Your git history | tackle never commits, pushes, force-pushes or rebases a published branch |
+| Your checkout | never switched: another branch is handled in a git worktree |
+| Posting reviews | only with `--post` / `--post-from`, comments only, after you confirm the exact preview |
+| AI files | kept outside the repo; a global pre-commit hook refuses commits that stage them |
+| Database | containers may be started; volumes and data are never deleted |
+
+---
+
+## 🔧 Configuration
+
+| Variable | Purpose |
+|---|---|
+| `TICKET_DIR` | Where ticket folders live (default `~/Documents/tickets`) |
+| `TACKLE_TRACKER` | Default tracker when the ref does not say (`jira`, `github`…) |
+| Tracker credentials | e.g. `JIRA_BASE_URL` + `JIRA_EMAIL` + `JIRA_API_TOKEN`, a logged-in `gh` / `glab`, `LINEAR_API_KEY`… — asked for on first use. [All trackers](docs/guides/trackers.md) |
+| `FIGMA_PAT`, `FIGMA_FILE_<PROJECT>` | Optional: design mockups in the guide |
+
+| Common flag | Commands | Meaning |
 |---|---|---|
-| Ticket tracker credentials | Fetching tickets (`spec`, `analyse`, and `review` for ticket context) | One tracker: **ClickUp** `CLICKUP_API_KEY` + `CLICKUP_TEAM_ID` · **Jira** `JIRA_BASE_URL` + `JIRA_EMAIL` + `JIRA_API_TOKEN` (Data Center: PAT in `JIRA_API_TOKEN`) · **GitHub** logged-in `gh` · **GitLab** logged-in `glab` · **Azure DevOps** `AZURE_DEVOPS_ORG` + `AZURE_DEVOPS_PROJECT` + `AZURE_DEVOPS_PAT` · **Linear** `LINEAR_API_KEY` · **YouTrack** `YOUTRACK_BASE_URL` + `YOUTRACK_TOKEN` — or `--tracker=local` to read a file / pasted text. The skill asks for what is missing. Details: [`references/trackers.md`](references/trackers.md). |
-| `TACKLE_TRACKER` | Optional: default tracker when the ref does not say (e.g. `jira`) | Otherwise detected from the ref, a URL, or the one tracker with credentials |
-| `FIGMA_PAT` | Optional: design mockups attached to the guide | Figma personal access token. Decline once to skip Figma. |
-| `FIGMA_FILE_<PROJECT>` | Optional: default Figma file per project | e.g. `export FIGMA_FILE_SHOP=<file-key>` |
-| `TICKET_DIR` | Optional: where ticket folders live | Defaults to `~/Documents/tickets` (or an existing `~/Documents/clickUp`) |
-| `git` | Everything | — |
-| `glab` or `gh` | `review` of an MR/PR by number | Read-only use only |
-| Docker | Optional: local stack and DB for reproduction, seeds and test runs | — |
-| Browser tooling | Optional: live UI checks in `analyse` (chrome-devtools or Playwright MCP) | Without it the UI level is reported `NOT RUN` |
+| `--lang=<code>` | spec, rework, review, analyse | Language of the documents (`review` takes a list: `en,fr`) |
+| `--context=<tokens>` | all | Override the measured window (`128k`, `1m`) |
+| `--ticket-dir=<path>` | all | Ticket store for this run |
+| `--tracker=<id>` | spec, rework, analyse | Force the tracker |
+| `--base-branch=<branch>` | spec, rework, analyse | Base branch instead of detection |
+| `--spec[=openspec\|speckit]` | spec, rework, analyse | Also write OpenSpec / Spec Kit artifacts |
+| `--restart`, `--redo=<phase>` | spec, rework | Ignore the checkpoint / redo one phase onward |
 
-Every call to the ticket tracker, Figma and the forge is read-only (HTTP GET; for Linear's GraphQL API, queries only). The skills never comment, approve, change a status or push.
+Every flag of every command: [docs/reference/flags.md](docs/reference/flags.md).
 
-## Common flags
+---
 
-| Flag | Skills | Meaning |
-|---|---|---|
-| `--ticket-dir=<path>` | all | Ticket store instead of `$TICKET_DIR` |
-| `--tracker=<id>` | spec, analyse | `clickup`, `jira`, `github`, `gitlab`, `azure`, `linear`, `youtrack` or `local`, when the ref alone does not say |
-| `--lang=<code>` | spec, review, analyse | Language of the written documents (`review` accepts a list, e.g. `en,fr`) |
-| `--base-branch=<branch>` / `--base=` | spec, analyse / review | Base branch instead of auto-detection |
-| `--context=<tokens>` | spec, impl, review, analyse, secaudit | Override the measured window (`128k`, `1m`) |
-| `--depth=quick\|normal\|deep` | review | How hard to verify findings |
-| `--post[=summary\|inline]` | review | Also publish the review on the MR/PR (comments only, never approve): `inline` posts one batch per reviewed unit as it goes, each previewed and confirmed; `summary` one comment at the end. Default: file only |
-| `--post-from=<pass\|file>` | review | Post an existing review file (pass number, `latest` or path) to the MR/PR without reviewing again; findings fixed since are skipped, moved lines re-anchored, one preview + confirmation |
-| `--fresh` | review | Ignore an unfinished review checkpoint and start over (nothing is posted twice) |
-| `--levels=unit,it,ui` | analyse | Which test levels to run |
-| `--spec[=openspec\|speckit]` | spec, analyse | Use an OpenSpec / Spec Kit setup present in the repo |
-| `--clarify` | spec | Ask the top open questions before writing the guide |
-| `--restart` / `--redo=<phase>` | spec | Ignore the checkpoint / redo one phase onward |
+## 🧱 Works alongside OpenSpec and Spec Kit
 
-See each `skills/*/SKILL.md` for the full parameter table.
+tackle borrows ideas from spec-driven tools — state kept in files, numbered requirements with GIVEN/WHEN/THEN scenarios, a clarify step — and adds what a ticket-driven team needs on top: the tracker ticket as the starting point (comments, attachments, linked tickets), real before/after code in the guide, code review and audits, and a hard budget for small context windows.
+
+If your repo already uses [OpenSpec](https://github.com/Fission-AI/OpenSpec) or [Spec Kit](https://github.com/github/spec-kit), pass `--spec=openspec` or `--spec=speckit`: tackle also writes the change or feature folder in that tool's own format, validated with its own CLI, and never runs its apply or implement commands for you.
+
+---
+
+## ❓ FAQ
+
+<details>
+<summary><b>Does tackle edit my code?</b></summary>
+
+Only `/tackle:impl` does, and only what the guide says. It never stages, commits or pushes — you review the diff and commit. Every other command is read-only on your source.
+</details>
+
+<details>
+<summary><b>My local model keeps hitting "Context limit reached". Will tackle help?</b></summary>
+
+Yes — that is what it was built for. Pass `--context=128k` (or let tackle read your agent's window): long jobs are split across subagents or checkpointed. If a run still stops, run the same command again and it resumes. See [Local and small models](docs/guides/context-window.md).
+</details>
+
+<details>
+<summary><b>Can it post on my merge request without asking?</b></summary>
+
+No. Posting needs `--post` or `--post-from` on the command line **and** your yes to the exact preview, batch by batch. It posts comments only — never an approval, a label, a resolved thread or a merge.
+</details>
+
+<details>
+<summary><b>Will AI files end up in my repository?</b></summary>
+
+No. Ticket folders live outside the repo and are only symlinked under an ignored path. `/tackle:spec` installs a global pre-commit guard that refuses any commit staging `.claude/`, `CLAUDE.md`, `AGENTS.md`, `openspec/`, `.idea/tackle/` and similar paths.
+</details>
+
+<details>
+<summary><b>Which language are the guides written in?</b></summary>
+
+English by default; any language with `--lang` (`--lang=fr`, `--lang=de`…). Code, paths, commands and commit messages are never translated.
+</details>
+
+<details>
+<summary><b>How do I update or uninstall?</b></summary>
+
+Update: `git pull` in the tackle folder. Uninstall: `./install.sh --uninstall` — the real files stay where they are.
+</details>
+
+More in the [documentation](https://lionelkermesse.github.io/tackle/).
+
+---
+
+## 📚 Documentation
+
+| Page | What it covers |
+|---|---|
+| [Getting started](docs/getting-started.md) | Install, first ticket, first review |
+| [Commands](docs/commands/index.md) | One page per command, every flag, worked examples |
+| [Local and small models](docs/guides/context-window.md) | Running tackle on a 128k local model |
+| [Resume and checkpoints](docs/guides/resume.md) | What is saved where, and how a run continues |
+| [Trackers and credentials](docs/guides/trackers.md) | Setting up Jira, GitHub, GitLab, Linear… |
+| [Safety model](docs/guides/safety.md) | What tackle will and will not touch |
+| [Flags](docs/reference/flags.md) · [Project layout](docs/reference/layout.md) | Every flag · every file of this repository |
+
+## 🤝 Contributing
+
+Issues and pull requests are welcome — read [CONTRIBUTING.md](CONTRIBUTING.md) first: the skills are plain Markdown, and a few rules keep them working on every agent.
+
+## 📜 License
+
+[MIT](LICENSE) — use it, change it, ship it.
+
+## ⭐ Star history
+
+<a href="https://star-history.com/#lionelkermesse/tackle&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=lionelkermesse/tackle&type=Date&theme=dark">
+    <img alt="Star history" src="https://api.star-history.com/svg?repos=lionelkermesse/tackle&type=Date" width="600">
+  </picture>
+</a>
+
+<p align="center"><sub>If tackle saves you time, a ⭐ helps others find it.</sub></p>
