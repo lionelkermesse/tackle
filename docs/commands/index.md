@@ -8,6 +8,7 @@ has_children: true
 
 | Command | Input | Output | Edits code? |
 |---|---|---|---|
+| [`/tackle:tickets`](tickets.md) | nothing | your assigned tickets, their tackle state and next command | No |
 | [`/tackle:spec`](spec.md) | ticket ref | `implementation-guide.md`, ticket branch, optional seed files | No |
 | [`/tackle:rework`](rework.md) | ticket ref | same as spec, on the next round branch, defect reproduced first | No |
 | [`/tackle:impl`](impl.md) | ticket ref or folder | the code changes, built and tested | **Yes** — never commits |

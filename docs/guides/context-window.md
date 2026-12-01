@@ -7,7 +7,7 @@ nav_order: 1
 # Local and small models
 {: .no_toc }
 
-tackle was built on a 128k-token local model, where a long ticket used to die halfway with *"Context limit reached"*. Every command now sizes its work to the window it actually has.
+tackle runs on frontier and local models alike. Every command sizes its work to the window it actually has, so a 128k-token local model finishes a long ticket instead of dying halfway with *"Context limit reached"*, and a 1M-token model runs it in one pass.
 {: .fs-6 .fw-300 }
 
 1. TOC

@@ -25,6 +25,7 @@ tackle/
 │   │   ├── appendix-api.md         download and Figma recipes
 │   │   └── phases/01-discover.md … 08-finish.md
 │   ├── rework/SKILL.md             routes to spec with mode rework
+│   ├── tickets/SKILL.md            lists the tickets assigned to you
 │   ├── impl/SKILL.md
 │   ├── review/SKILL.md
 │   ├── analyse/SKILL.md
@@ -68,7 +69,7 @@ The skills are plain Markdown and name no assistant-specific tool as a requireme
 | `junie` | JetBrains Junie | `~/.junie/skills` | `tackle-spec` |
 | `universal` | Other agents reading `~/.agents/skills` (Cline, Warp, Zed, Pi…) | `~/.agents/skills` | `tackle-spec` |
 
-Every non-Claude install is a set of six small pointer skills (`tackle-spec`, `tackle-rework`, `tackle-impl`, `tackle-review`, `tackle-analyse`, `tackle-secaudit`) that tell the agent to read the real `SKILL.md` in tackle home — so an update of tackle home reaches every agent at once.
+Every non-Claude install is a set of seven small pointer skills (`tackle-tickets`, `tackle-spec`, `tackle-rework`, `tackle-impl`, `tackle-review`, `tackle-analyse`, `tackle-secaudit`) that tell the agent to read the real `SKILL.md` in tackle home — so an update of tackle home reaches every agent at once.
 
 ## A ticket folder
 

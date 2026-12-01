@@ -5,7 +5,7 @@
 set -euo pipefail
 
 HOME_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-SKILLS=(spec rework impl review analyse secaudit)
+SKILLS=(tickets spec rework impl review analyse secaudit)
 MARK=".tackle-shim"
 
 # id|label|detect|global skills dir|soft   (dirs from the vercel-labs/skills agent table)

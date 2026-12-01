@@ -26,6 +26,15 @@ Every flag is optional. A command given only its target runs end to end with the
 | `--base-branch=<branch>` | spec, rework, analyse | detected | Base branch (aliases `--base=`, `--from=` for spec) |
 | `--spec[=openspec\|speckit]`, `--openspec`, `--speckit` | spec, rework, analyse | off | Use the repo's OpenSpec / Spec Kit setup |
 
+## `/tackle:tickets`
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--tracker=<id>` | every tracker with working credentials | Only this tracker |
+| `--all` | off | Include closed / done tickets |
+| `--limit=<n>` | `50` | Rows per tracker |
+| `--ticket-dir=<path>` | `$TICKET_DIR`, else `~/Documents/tickets` | Store read for the *tackle* column |
+
 ## `/tackle:spec` and `/tackle:rework`
 
 | Flag | Default | Meaning |
@@ -83,8 +92,8 @@ Every flag is optional. A command given only its target runs end to end with the
 | Variable | Used by | Meaning |
 |---|---|---|
 | `TICKET_DIR` | all | Ticket store |
-| `TACKLE_TRACKER` | spec, rework, analyse, review | Default tracker |
-| Tracker credentials | spec, rework, analyse, review | [Per tracker](../guides/trackers.md) |
+| `TACKLE_TRACKER` | tickets, spec, rework, analyse, review | Default tracker |
+| Tracker credentials | tickets, spec, rework, analyse, review | [Per tracker](../guides/trackers.md) |
 | `FIGMA_PAT`, `FIGMA_FILE_<PROJECT>` | spec, rework, analyse | Figma mockups |
 | `SECAUDIT_WORKDIR`, `SECAUDIT_GIT_HOST`, `SECAUDIT_ALLOW_REMOTE` | secaudit | Clone location, host for `group/project`, written authorisation to probe a non-local host |
 | `CLAUDE_CODE_AUTO_COMPACT_WINDOW` | all | Read as the context window when no `--context` is given |

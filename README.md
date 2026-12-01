@@ -31,7 +31,7 @@
   <a href="#-quick-start">Quick start</a> ·
   <a href="#-commands">Commands</a> ·
   <a href="#%EF%B8%8F-how-it-works">How it works</a> ·
-  <a href="#-made-for-local-models-with-a-small-context">Local models</a> ·
+  <a href="#-also-runs-on-local-models-with-a-small-context">Local models</a> ·
   <a href="https://lionelkermesse.github.io/tackle/">Documentation</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="#-faq">FAQ</a>
@@ -45,10 +45,11 @@
 
 ## ✨ What is tackle?
 
-**tackle** is a set of six skills that take a ticket from your tracker all the way to reviewed code:
+**tackle** is a set of seven skills that take a ticket from your tracker all the way to reviewed code:
 
 | | Command | What you get |
 |---|---|---|
+| 📋 | `/tackle:tickets` | The **tickets assigned to you**, with where each stands in tackle and the command to run next. |
 | 📝 | `/tackle:spec PROJ-1234` | A novice-friendly **implementation guide**: why each change, then the exact before/after code, tests, a manual test plan and the commit message. Plus the ticket branch. |
 | 🔁 | `/tackle:rework PROJ-1234` | For a ticket QA sent back: **reproduce the defect first**, then a guide for the fix on the next round branch (`-v2`, `-v3`…). |
 | 🛠️ | `/tackle:impl PROJ-1234` | The guide **applied** step by step, built and tested. Never commits. |
@@ -56,11 +57,11 @@
 | 📊 | `/tackle:analyse PROJ-1234` | An **implementation audit**: what is done, what is missing, test pyramid, timeline, hours left. |
 | 🛡️ | `/tackle:secaudit ./repo` | A **security audit** against 155 controls (OWASP Top 10, API Top 10, ASVS, CWE) with a fix and a test per flaw. |
 
-It is built for real-world constraints: **small local models** (a 128k-token window), long tickets with attachments, sessions that get interrupted, and workplaces where **no AI file may ever be committed**.
+It works with whatever model your agent runs — Claude, GPT, Gemini or a local model — and holds up under real-world constraints: context windows as small as 128k tokens, long tickets with attachments, sessions that get interrupted, and workplaces where **no AI file may ever be committed**.
 
-### 🏠 Made for local models with a small context
+### 🏠 Also runs on local models with a small context
 
-Most agent workflows assume a frontier model with a huge window. tackle was developed and is used daily on a **128k-token Qwen3-Coder served by vLLM** — a model that used to die halfway through a long ticket with *"Context limit reached"*. Everything in tackle is designed so that does not happen:
+tackle works with frontier and local models alike. Where most agent workflows need a frontier model's huge window, tackle also runs well on a **128k-token Qwen3-Coder served by vLLM** — a model that used to die halfway through a long ticket with *"Context limit reached"*. Everything in tackle is designed so that does not happen:
 
 | Problem on a small window | What tackle does |
 |---|---|
@@ -75,7 +76,7 @@ The same skills scale up untouched: on a 1M-token frontier model they simply run
 
 ### Why tackle?
 
-- 🏠 **Runs on local models.** Built and used daily on a 128k-token local model: every skill measures the window and either works in one pass or splits the job across fresh subagents. No more *"Context limit reached"* halfway through — and on a 1M frontier model it just runs in one pass.
+- 🏠 **Any model, any window.** A frontier model or a 128k-token local one: every skill measures the window and either works in one pass or splits the job across fresh subagents. No more *"Context limit reached"* halfway through — and on a 1M frontier model it just runs in one pass.
 - 💾 **Everything is a file, so everything resumes.** Each phase writes its result to the ticket folder before the next starts. Interrupt, compact or crash — run the same command again and it continues at the first unfinished step.
 - 🧾 **Code, not prose.** Guides show real before/after code read from your files, and real test code — never *"add a field to X"*. A self-audit gate rejects a guide that does not.
 - 🎯 **Traceable.** Requirements are numbered (`R1…Rn`, GIVEN/WHEN/THEN); every guide step and test says which one it `Covers:`, and the audit fails if a requirement has no step or no test.
@@ -348,7 +349,7 @@ Only `/tackle:impl` does, and only what the guide says. It never stages, commits
 <details>
 <summary><b>My local model keeps hitting "Context limit reached". Will tackle help?</b></summary>
 
-Yes — that is what it was built for. Pass `--context=128k` (or let tackle read your agent's window): long jobs are split across subagents or checkpointed. If a run still stops, run the same command again and it resumes. See [Local and small models](docs/guides/context-window.md).
+Yes. Pass `--context=128k` (or let tackle read your agent's window): long jobs are split across subagents or checkpointed. If a run still stops, run the same command again and it resumes. See [Local and small models](docs/guides/context-window.md).
 </details>
 
 <details>

@@ -1,6 +1,8 @@
 {
   "name": "tackle",
-  "owner": { "name": "Lionel KEMINSE" },
+  "owner": {
+    "name": "Lionel KEMINSE"
+  },
   "metadata": {
     "description": "From ticket to merged code with any AI coding agent, even a local model with a 128k context window."
   },
@@ -8,7 +10,7 @@
     {
       "name": "tackle",
       "source": "./",
-      "description": "spec · rework · impl · review · analyse · secaudit — ticket to reviewed code, resumable, sized to the model's context window.",
+      "description": "From ticket to merged code with any AI coding agent and any model, frontier or local, on Jira, GitHub, GitLab, Azure DevOps, Linear, ClickUp or YouTrack.",
       "homepage": "https://lionelkermesse.github.io/tackle/",
       "license": "MIT"
     }

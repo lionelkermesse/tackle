@@ -1,7 +1,7 @@
 ---
 title: /tackle:secaudit
 parent: Commands
-nav_order: 6
+nav_order: 7
 ---
 
 # `/tackle:secaudit` — security audit

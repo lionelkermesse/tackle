@@ -1,6 +1,6 @@
 # Ticket trackers — one contract, one adapter per tracker
 
-Shared by `tackle:spec`, `tackle:analyse` and `tackle:review`. Those skills talk about "the tracker" and "the ticket"; this file says how to reach each tracker. **Every call is read-only**: HTTP `GET` only — the single exception is Linear, whose API is GraphQL over `POST`, and there only `query` operations are allowed, never a `mutation`. Never create, edit, comment on, assign, move or close anything.
+Shared by `tackle:spec`, `tackle:analyse`, `tackle:review` and `tackle:tickets`. Those skills talk about "the tracker" and "the ticket"; this file says how to reach each tracker. **Every call is read-only**: HTTP `GET` only — two exceptions, both pure queries sent as `POST`: Linear's GraphQL API (only `query` operations, never a `mutation`) and Azure DevOps' WIQL search (§6). Never create, edit, comment on, assign, move or close anything.
 
 > **Maintainer note — never write a bare dollar-digit in this file** (see tackle:spec Appendix A.1, `skills/spec/appendix-api.md`): shell positionals are written `${1:?…}`.
 
@@ -199,3 +199,19 @@ dl_ticket_file() {                      # usage: dl_ticket_file <url> <dest> [im
 Basic-auth adapters (Jira Cloud, Azure DevOps) pass the header as `"Authorization: Basic $(printf '%s' "$JIRA_EMAIL:$JIRA_API_TOKEN" | base64 -w0)"` (Azure: `printf ':%s' "$AZURE_DEVOPS_PAT"`).
 
 **Rate limits:** every tracker answers `429` when pushed; retry at most 3 times with exponential backoff (1 s, 2 s, 4 s), honour `Retry-After`, and prefer one call that returns many fields over many small ones.
+
+## 6. Tickets assigned to me (`tackle:tickets`)
+
+One call per tracker returns the open tickets assigned to the token's owner, most recently updated first. Normalise each row to: **key** (§2), **title**, **status**, **priority**, **due**, **updated**, **url**. `--all` drops the open-only filter; `--limit=<n>` (default 50) caps the rows.
+
+| Tracker | Query |
+|---|---|
+| ClickUp | Me: `GET /user` → `user.id`. Then `GET /team/$CLICKUP_TEAM_ID/task?assignees%5B%5D=<user.id>&subtasks=true&include_closed=false&order_by=updated&page=0` (100 per page; sort by `date_updated` yourself; `include_closed=true` for `--all`). Key = `custom_id`, else `id`; `status.status`, `priority.priority`, `due_date`/`date_updated` are epoch ms. |
+| Jira Cloud | `GET /rest/api/3/search/jql?jql=<urlencoded>&fields=summary,status,priority,duedate,updated&maxResults=<n>` with JQL `assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC` (drop the `statusCategory` clause for `--all`). The old `/rest/api/2/search` is removed on Cloud. |
+| Jira Data Center | Same JQL on `GET /rest/api/2/search?jql=<urlencoded>&fields=…&maxResults=<n>`. |
+| GitHub | `gh search issues --assignee=@me --state=open --sort=updated --limit <n> --json number,title,repository,state,labels,updatedAt,url` (`--state` left out for `--all`). Key = `<repo>-<number>`; status = `state` + labels. |
+| GitLab | `glab api "issues?scope=assigned_to_me&state=opened&order_by=updated_at&per_page=<n>"` (`state=all` for `--all`). Key = `<project path's last segment>-<iid>` from `references.full`; status = `state` + scoped labels. |
+| Azure DevOps | `POST $BASE/wit/wiql?api-version=7.1` with `{"query":"SELECT [System.Id] FROM WorkItems WHERE [System.AssignedTo] = @Me AND [System.State] NOT IN ('Closed','Done','Removed') ORDER BY [System.ChangedDate] DESC"}` (no `State` clause for `--all`) — a read-only query, the only `POST` allowed here. Then `GET $BASE/wit/workitems?ids=<id,id…>&fields=System.Title,System.State,Microsoft.VSTS.Common.Priority,Microsoft.VSTS.Scheduling.DueDate,System.ChangedDate&api-version=7.1` (≤200 ids per call). Key = `AB-<id>`. |
+| Linear | `{ viewer { assignedIssues(first: <n>, orderBy: updatedAt, filter: { state: { type: { nin: ["completed", "canceled"] } } }) { nodes { identifier title url priorityLabel dueDate updatedAt state { name } } } } }` (no `filter` for `--all`). |
+| YouTrack | `GET $YOUTRACK_BASE_URL/api/issues?query=for%3A%20me%20%23Unresolved%20sort%20by%3A%20updated%20desc&fields=idReadable,summary,updated,customFields(name,value(name))&%24top=<n>` (drop `%20%23Unresolved` for `--all`); state, priority and due date are `customFields`. |
+| Local | No assignment data: list the ticket folders of the store instead and say so. |

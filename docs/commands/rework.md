@@ -1,7 +1,7 @@
 ---
 title: /tackle:rework
 parent: Commands
-nav_order: 2
+nav_order: 3
 ---
 
 # `/tackle:rework` — a ticket that came back

@@ -1,7 +1,7 @@
 ---
 title: /tackle:analyse
 parent: Commands
-nav_order: 5
+nav_order: 6
 ---
 
 # `/tackle:analyse` — implementation audit

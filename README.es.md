@@ -31,7 +31,7 @@
   <a href="#-inicio-rápido">Inicio rápido</a> ·
   <a href="#-comandos">Comandos</a> ·
   <a href="#%EF%B8%8F-cómo-funciona">Cómo funciona</a> ·
-  <a href="#-hecho-para-modelos-locales-con-poco-contexto">Modelos locales</a> ·
+  <a href="#-también-funciona-con-modelos-locales-con-poco-contexto">Modelos locales</a> ·
   <a href="https://lionelkermesse.github.io/tackle/">Documentación</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="#-preguntas-frecuentes">Preguntas frecuentes</a>
@@ -45,10 +45,11 @@
 
 ## ✨ ¿Qué es tackle?
 
-**tackle** es un conjunto de seis skills que llevan un ticket de tu gestor hasta el código revisado:
+**tackle** es un conjunto de siete skills que llevan un ticket de tu gestor hasta el código revisado:
 
 | | Comando | Qué obtienes |
 |---|---|---|
+| 📋 | `/tackle:tickets` | Los **tickets asignados a ti**, con su estado en tackle y el siguiente comando a ejecutar. |
 | 📝 | `/tackle:spec PROJ-1234` | Una **guía de implementación** apta para principiantes: el porqué de cada cambio, luego el código exacto antes/después, los tests, un plan de pruebas manuales y el mensaje de commit. Además, la rama del ticket. |
 | 🔁 | `/tackle:rework PROJ-1234` | Para un ticket que QA ha devuelto: **primero reproduce el defecto** y luego escribe una guía para la corrección en la rama de la siguiente ronda (`-v2`, `-v3`…). |
 | 🛠️ | `/tackle:impl PROJ-1234` | La guía **aplicada** paso a paso, compilada y probada. Nunca hace commit. |
@@ -56,11 +57,11 @@
 | 📊 | `/tackle:analyse PROJ-1234` | Una **auditoría de implementación**: qué está hecho, qué falta, pirámide de tests, cronología, horas restantes. |
 | 🛡️ | `/tackle:secaudit ./repo` | Una **auditoría de seguridad** frente a 155 controles (OWASP Top 10, API Top 10, ASVS, CWE) con una corrección y un test por cada fallo. |
 
-Está pensado para las limitaciones del mundo real: **modelos locales pequeños** (una ventana de 128k tokens), tickets largos con adjuntos, sesiones que se interrumpen y entornos de trabajo donde **ningún archivo de IA puede llegar nunca a un commit**.
+Funciona con el modelo que use tu agente — Claude, GPT, Gemini o un modelo local — y resiste las limitaciones del mundo real: ventanas de contexto de solo 128k tokens, tickets largos con adjuntos, sesiones que se interrumpen y entornos de trabajo donde **ningún archivo de IA puede llegar nunca a un commit**.
 
-### 🏠 Hecho para modelos locales con poco contexto
+### 🏠 También funciona con modelos locales con poco contexto
 
-La mayoría de los flujos de trabajo con agentes dan por hecho un modelo de frontera con una ventana enorme. tackle se desarrolló, y se usa a diario, con un **Qwen3-Coder de 128k tokens servido por vLLM**, un modelo que antes se quedaba a mitad de un ticket largo con *"Context limit reached"*. Todo en tackle está diseñado para que eso no ocurra:
+tackle funciona igual de bien con modelos de frontera que con modelos locales. Donde la mayoría de los flujos de trabajo con agentes necesitan la ventana enorme de un modelo de frontera, tackle también funciona bien con un **Qwen3-Coder de 128k tokens servido por vLLM**, un modelo que antes se quedaba a mitad de un ticket largo con *"Context limit reached"*. Todo en tackle está diseñado para que eso no ocurra:
 
 | Problema con una ventana pequeña | Qué hace tackle |
 |---|---|
@@ -75,7 +76,7 @@ Las mismas skills escalan sin cambios: con un modelo de frontera de 1M tokens si
 
 ### ¿Por qué tackle?
 
-- 🏠 **Funciona con modelos locales.** Creado y usado a diario con un modelo local de 128k tokens: cada skill mide la ventana y, o bien trabaja en una sola pasada, o bien reparte el trabajo entre subagentes nuevos. Se acabó el *"Context limit reached"* a mitad de camino, y con un modelo de frontera de 1M simplemente se ejecuta en una sola pasada.
+- 🏠 **Cualquier modelo, cualquier ventana.** Un modelo de frontera o uno local de 128k tokens: cada skill mide la ventana y, o bien trabaja en una sola pasada, o bien reparte el trabajo entre subagentes nuevos. Se acabó el *"Context limit reached"* a mitad de camino, y con un modelo de frontera de 1M simplemente se ejecuta en una sola pasada.
 - 💾 **Todo es un archivo, así que todo se reanuda.** Cada fase escribe su resultado en la carpeta del ticket antes de que empiece la siguiente. Interrupción, compactación o caída: vuelve a ejecutar el mismo comando y continúa en el primer paso sin terminar.
 - 🧾 **Código, no prosa.** Las guías muestran código real antes/después leído de tus archivos, y código de test real; nunca *"añade un campo a X"*. Un control de autoauditoría rechaza la guía que no lo haga.
 - 🎯 **Trazable.** Los requisitos están numerados (`R1…Rn`, GIVEN/WHEN/THEN); cada paso de la guía y cada test indican cuál cubren con `Covers:`, y la auditoría falla si un requisito no tiene paso o no tiene test.
@@ -348,7 +349,7 @@ Solo `/tackle:impl` lo hace, y únicamente lo que indica la guía. Nunca hace st
 <details>
 <summary><b>Mi modelo local se topa una y otra vez con "Context limit reached". ¿Me ayudará tackle?</b></summary>
 
-Sí, para eso se creó. Pasa `--context=128k` (o deja que tackle lea la ventana de tu agente): los trabajos largos se reparten entre subagentes o se guardan con checkpoints. Si aun así una ejecución se detiene, vuelve a lanzar el mismo comando y se reanuda. Consulta [Local and small models](docs/guides/context-window.md).
+Sí. Pasa `--context=128k` (o deja que tackle lea la ventana de tu agente): los trabajos largos se reparten entre subagentes o se guardan con checkpoints. Si aun así una ejecución se detiene, vuelve a lanzar el mismo comando y se reanuda. Consulta [Local and small models](docs/guides/context-window.md).
 </details>
 
 <details>

@@ -1,7 +1,7 @@
 ---
 title: /tackle:spec
 parent: Commands
-nav_order: 1
+nav_order: 2
 ---
 
 # `/tackle:spec` — ticket → implementation guide
