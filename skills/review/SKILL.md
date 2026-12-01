@@ -45,6 +45,7 @@ AI-agnostic: *subagent* means whatever your runtime offers (Claude Code `Agent`,
 5. **Code, paths, identifiers stay untranslated** in every language file. Prose is natural in each language (no mixed-language sentences).
 6. **Write as you go — nothing lives only in your context.** Every finding is written to the report file the moment it is verified (Phase 4), and the checkpoint is ticked after every unit. If the run stops at any point, the file already holds every finding verified so far.
 7. **Every check has a budget** (Phase 5). A finding you cannot settle within it goes to "Unverified" with the command that would settle it — never chase it further.
+8. **Permission checks: fail fast, never fight them.** Before any discovery, run the preflight of `../../references/permissions.md` §1 (relative to this skill's directory): one write probe and the forge's or tracker's check call. An action refused or not run by the agent's permission system is retried once at most, never routed around with another tool, and ends the run cleanly (§2).
 
 ---
 

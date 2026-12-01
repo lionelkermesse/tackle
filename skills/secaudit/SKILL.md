@@ -56,6 +56,7 @@ An audit is long. Your working context **will** be truncated, summarised or lost
 4. **Long commands leave a trail.** Before starting a build/test/probe, log the exact command and its output file (`state.py log 4-tests "start mvn -B verify > evidence/tests-app-service.log"`). On resume, an output file without its `done` journal line means the command was interrupted → re-run that single command, nothing else.
 5. **Report from state only.** Phase 9 assembles the report exclusively from `findings/`, `coverage.tsv`, `inventory.tsv`, `surface.md`, `evidence/`. If something is not in the state folder, it is not in the report — so record it first.
 6. **The pinned sha is the audit.** `meta.env` pins the commit. On resume, re-check it out (`git checkout --detach <sha>`) even if the branch moved; mention the newer remote head in the report. Auditing a newer head = `--restart`.
+7. **Permission checks: fail fast, never fight them.** Before cloning or reading code, run the write probe of `../../references/permissions.md` §1; a refused action is retried once at most, never routed around with another tool, and ends the run cleanly (§2).
 
 ---
 

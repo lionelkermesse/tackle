@@ -14,7 +14,7 @@
 
 **Which tracker** is decided once per run by `references/trackers.md` §1 (`--tracker` → URL host → `$TACKLE_TRACKER` → ref shape → the one tracker with credentials → ask once). Say which one you use and why in the Phase 1 announcement. **Read `references/trackers.md` §1–§2, §4–§5 and the section of that tracker before Phase 2** — not the other trackers' sections.
 
-> **Load the persisted tokens before checking.** Tokens are persisted to the user's shell rc files (`~/.zshenv`, `~/.zshrc`, `~/.bashrc`), but many runtimes run shell commands in a **non-interactive** shell that does not auto-source them — so a token can read empty even when it *is* persisted, causing a false "missing" and a needless re-ask. **Before deciding a var is missing, source the rc files, then read the var**, e.g.:
+> **Load the persisted tokens before checking.** Tokens are persisted to the user's shell rc files (`~/.zshenv`, `~/.zshrc`, `~/.bashrc`), but many runtimes run shell commands in a **non-interactive** shell that does not auto-source them — so a token can read empty even when it *is* persisted, causing a false "missing" and a needless re-ask. **Read the var first; only when it is empty, source the rc files and read it again** (sourcing by reflex looks risky to automatic permission checks — `references/permissions.md` §3), e.g.:
 > ```bash
 > for f in ~/.zshenv ~/.zshrc ~/.bashrc; do [ -f "$f" ] && . "$f"; done 2>/dev/null
 > echo "PAT_LEN=${#FIGMA_PAT}"   # same idea for the tracker's variables

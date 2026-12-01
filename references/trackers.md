@@ -156,7 +156,7 @@ Use when the tracker has no API access from this machine, or the user prefers to
 
 ## 4. Credentials — check, ask, persist
 
-1. **Source the rc files first** (non-interactive shells do not load them), then read the variables:
+1. **Read the variable first** (`[ -n "$CLICKUP_API_KEY" ] && echo set`) — never print it. The agent's shell usually has it already. **Only when it is empty**, source the rc files (non-interactive shells may not load them) and read it again:
    ```bash
    for f in ~/.zshenv ~/.zshrc ~/.bashrc; do [ -f "$f" ] && . "$f"; done 2>/dev/null
    ```

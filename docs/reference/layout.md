@@ -33,6 +33,7 @@ tackle/
 │                                   fix-templates.md, state.py, probe.sh, jwt_scan.py
 ├── references/                     shared by several skills
 │   ├── context-budget.md           the inline-or-delegate rule
+│   ├── permissions.md              preflight and what to do when an action is refused
 │   ├── trackers.md                 one read-only adapter per tracker
 │   └── worktree.md                 working on another branch without touching yours
 ├── docs/                           this documentation site (GitHub Pages)

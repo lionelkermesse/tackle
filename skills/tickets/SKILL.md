@@ -21,7 +21,7 @@ Read-only: one search call per tracker, no write anywhere — not to the tracker
 
 ## Steps
 
-1. **Trackers.** Read `../../references/trackers.md` (relative to this skill's directory) §1, §4, §6 and, in §3, only the *Check* and *Errors* lines of the trackers you use. Source the rc files (§4 step 1). Use, first match wins: `--tracker` → `$TACKLE_TRACKER` → **every** tracker whose credentials are set and whose check call (§3) passes → none: ask once which tracker, then follow §4 to get its credentials. Say which trackers are used and why.
+1. **Trackers.** Read `../../references/trackers.md` (relative to this skill's directory) §1, §4, §6 and, in §3, only the *Check* and *Errors* lines of the trackers you use. Read the credential variables as §4 step 1 says (rc files only when empty). Use, first match wins: `--tracker` → `$TACKLE_TRACKER` → **every** tracker whose credentials are set and whose check call (§3) passes → none: ask once which tracker, then follow §4 to get its credentials. Say which trackers are used and why.
 2. **Search.** Run the §6 query of each tracker, with `--all` / `--limit` applied, and sort the rows by last update, newest first — never trust the API order. Parse with `python3 -c` or `jq`; never print raw JSON. A failing tracker → one line with the HTTP status and the hint from its §3 *Errors*, then continue with the others.
 3. **Where each one stands.** Resolve the store (table above, no prompt). For each key take the highest round folder (`<store>/<KEY>` or `<store>/<KEY>-v<N>`) and report the furthest state found (check folders in `python3` with `glob`, not a shell glob: zsh aborts on a pattern with no match):
 
@@ -47,4 +47,5 @@ Read-only: one search call per tracker, no write anywhere — not to the tracker
 ## Rules
 
 - Never create, assign, move, comment on or close anything; never write the list into a file.
+- A call refused by the agent's permission system: retry once at most, never route around it, stop and say what was refused (`../../references/permissions.md` §2).
 - Never echo a token; never send the user's name or email anywhere other than the tracker's own API.

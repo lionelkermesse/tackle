@@ -70,6 +70,31 @@ claude-local() {
 - Do not put `#` comment lines inside the backslash-continued block: a comment ends the command early, the variables are never set, and the agent silently talks to its default model.
 - tackle reads `CLAUDE_CODE_AUTO_COMPACT_WINDOW` as the window, so no `--context` flag is needed with this wrapper.
 
+## Permission checks
+
+An agent can gate each write, network call or command behind a permission check. In Claude Code's **auto mode** that check is itself a model call — and with the wrapper above it goes to the local model too (the auto-mode classifier follows `ANTHROPIC_DEFAULT_SONNET_MODEL`). A slow or overloaded gateway then times out the check, and every write is refused.
+
+tackle copes: it probes a write and the tracker before any discovery, so a blocked setup stops in seconds, it retries a refused call once at most and never routes around it, and a re-run resumes. To avoid the problem altogether, allow tackle's few actions explicitly — matching allow rules resolve without the classifier. In `~/.claude/settings.json` (adapt the ticket store and the tracker host):
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Edit(~/Documents/tickets/**)",
+      "Edit(//tmp/tackle-*)",
+      "Bash(curl * https://api.clickup.com/*)",
+      "Bash(git fetch *)",
+      "Bash(git worktree add *)"
+    ]
+  }
+}
+```
+
+- `Edit(...)` rules also cover writing new files; `~/` is your home, `//` an absolute path.
+- A `Bash(curl * https://…)` rule needs at least one option before the URL to match — tackle always passes `-s`.
+- Or point the classifier at a faster model your gateway serves: `CLAUDE_CODE_AUTO_MODE_MODEL=<model id>` (Claude Code 2.1.302 or later).
+- Or skip auto mode: `--permission-mode acceptEdits --add-dir ~/Documents/tickets` accepts file edits there without a check; commands still ask.
+
 ## When a run still stops
 
 Run the same command again. Every command resumes from its checkpoint in the ticket folder — see [Resume and checkpoints](resume.md).

@@ -8,6 +8,9 @@ All notable changes to tackle. The format follows [Keep a Changelog](https://kee
 - `/tackle:tickets`: the tickets assigned to you, newest update first, with where each stands in tackle and the command to run next. Read-only, on every supported tracker.
 
 ### Changed
+- Every command probes a write and the tracker before any discovery, so a setup whose permission checks block it stops in seconds instead of after minutes of lost work; a refused action is retried once at most and never routed around (`references/permissions.md`).
+- Credentials are read from the environment first; the shell rc files are sourced only when a variable is empty.
+- Docs: how to allow tackle's actions so Claude Code's auto-mode check (a model call, slow on a local gateway) is not needed.
 - README and docs present tackle as working with any model, frontier or local; small local windows are one setting it handles, not the only one.
 
 ## [1.15.0] — 2026-12-01

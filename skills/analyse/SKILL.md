@@ -44,6 +44,7 @@ Same parsing as tackle:spec (strip flags first, then the positional ref). Every 
 4. **Never scaffold test infrastructure into the repo.** A throwaway UI script, if genuinely useful, lives in a temp dir and dies there.
 5. **Run, don't guess.** A spec item is ✅ only with **execution evidence from this run** (test output, screenshot, network capture). Code reading alone caps it at `⚠️ (unverified)`. A test level that did not run is `NOT RUN — <reason>`, never a remembered or invented result.
 6. **Every hour claimed traces to a named ❌/⚠️ item** and its concrete gap.
+7. **Permission checks: fail fast, never fight them.** Before any discovery, run the preflight of `../../references/permissions.md` §1 (relative to this skill's directory): one write probe and the forge's or tracker's check call. An action refused or not run by the agent's permission system is retried once at most, never routed around with another tool, and ends the run cleanly (§2).
 
 ---
 

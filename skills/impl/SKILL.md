@@ -38,6 +38,7 @@ This skill is AI-agnostic: it names no assistant-specific tool as a requirement.
 3. **Never write into the ticket tracker or the forge** (no comments, no status change).
 4. **Do not run §8 seeds or the §2 / §9 manual checks** unless the user asks. They are listed in the final report.
 5. **No AI traces in the repo.** The checkpoint lives in the ticket folder, logs in a temp dir. Run `git status --short` before the final report and flag anything that should not be there.
+6. **Permission checks: fail fast, never fight them.** Before any discovery, run the preflight of `../../references/permissions.md` §1 (relative to this skill's directory): one write probe (no network probe). An action refused or not run by the agent's permission system is retried once at most, never routed around with another tool, and ends the run cleanly (§2).
 
 ---
 

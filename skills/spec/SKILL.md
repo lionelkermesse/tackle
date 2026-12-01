@@ -75,6 +75,7 @@ The command is project-agnostic. Discover the surrounding repo's conventions; do
 7. **No source edits, no `git add`, no `git commit`.** Just write the guide and seed files. Anything else is the user's job.
 8. **On abort, print a rollback list.** If you stop after fetching the ticket, creating the branch, or the symlink, tell the user exactly what to remove (the single ticket folder path, branch name, symlink path) so they can roll back cleanly. Don't delete anything yourself.
 9. **Work from files, not from memory.** Every phase writes its result into the ticket folder before the next phase starts, and later phases read those files instead of relying on what is still in context. Anything you only "remember" is lost at the next compaction.
+10. **Permission checks: fail fast, never fight them.** Before any discovery, run the preflight of `../../references/permissions.md` §1 (relative to this skill's directory): one write probe and the tracker's check call. An action refused or not run by the agent's permission system is retried once at most, never routed around with another tool, and ends the run cleanly (§2).
 
 ---
 
@@ -104,6 +105,8 @@ This file is the router. The instructions of each phase live in their own file u
 ## Checkpoint and resume (do this first, before Phase 1)
 
 The checkpoint is `<ticket-folder>/spec-progress.md`. It is what makes the run survive an interrupt, a crash or a compaction.
+
+**0. Preflight.** Run hard rule 10's preflight now, before anything else; a refused probe stops the run here, in seconds.
 
 **1. Find it.** Derive `<KEY>` (Phase 1 step 2 — for a plain `ABC-123` it is the ref itself). Resolve the store **without prompting**: `--ticket-dir` → `$TICKET_DIR` → `$HOME/Documents/tickets` (or the legacy `$HOME/Documents/clickUp`) if it exists. Look at `<store>/<KEY>/` and the highest `<store>/<KEY>-v<N>/`, and read its `spec-progress.md`.
 
