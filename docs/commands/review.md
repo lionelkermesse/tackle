@@ -30,6 +30,7 @@ A local, read-only review of a merge/pull request or a branch against its ticket
 /tackle:review 42 --depth=deep --build         # second reader + compile and run tests
 /tackle:review 42 --post                       # post the findings while reviewing, batch by batch
 /tackle:review 42 --post-from=latest           # post an existing review file
+/tackle:review 42 --verify                     # were the findings fixed? any regression?
 ```
 
 ## Flags
@@ -43,6 +44,7 @@ A local, read-only review of a merge/pull request or a branch against its ticket
 | `--build` | off | Compile and run the tests of the touched modules |
 | `--post[=inline\|summary]` | off | Also post on the MR/PR — see [Posting](#posting) |
 | `--post-from=<pass\|latest\|file>` | — | Post an existing review file, no new review |
+| `--verify[=<pass\|latest\|file>]` | — | Check the findings of an earlier pass (default: latest) against the new head, and review only the changes since for regressions |
 | `--fresh` | off | Ignore an unfinished checkpoint and start a new pass |
 | `--context=<tokens>` | measured | Override the context window |
 
@@ -76,6 +78,22 @@ Every run writes a new numbered **pass**: `review-MR42-0.en.md`, `review-MR42-1.
 A new pass on an MR that was reviewed before first re-checks the previous pass's findings against the new head (fixed / still open / changed), then reviews only the files changed since then.
 
 An interrupted run on the same head resumes its pass from `review-progress.md`.
+
+## Verifying the fixes
+
+Once the author has pushed fixes, `--verify` answers two questions without reviewing everything again:
+
+1. **Was each finding fixed?** Every finding of the earlier pass gets a status, with the new `path:line` as evidence: ✅ fixed, fixed differently, ⚠️ partly fixed, ❌ still open, moot (code removed on purpose), or unverified with the command that settles it. A changed line is not enough: the new code must handle the case the finding described, and a finding about a missing test needs that test.
+2. **Did the fixes break anything?** Only the files whose MR diff changed since that pass are reviewed (so a rebase onto a newer base is not mistaken for new work), with the fix itself, the callers of changed code, removed behaviour and weakened or deleted tests checked first. New defects get ids after the earlier pass's (`F13`, `F14`…).
+
+```text
+Verdict: ❌ not ready — 2 findings still open, 1 regression
+| #  | Severity | Title                                        | Now           | Evidence |
+| F1 | HIGH     | Backfill writes codes the enum does not know | ✅ fixed       | 0042-backfill.sql:12 maps through ReportCode.of |
+| F4 | MEDIUM   | Empty list returns null                      | ❌ still open  | ReportService.java:151 |
+```
+
+The verdict is ✅ only when every finding is fixed (or moot) and no new MEDIUM+ finding appeared. The result is a new pass file, `review-MR42-<n>.en.md`. With `--post`, the new findings and one summary comment are posted after your yes; earlier threads are never resolved.
 
 ## Posting
 

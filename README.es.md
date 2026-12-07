@@ -194,6 +194,7 @@ Aplica cada paso, ejecuta las líneas de compilación y los tests, marca un chec
 /tackle:review 42 --lang=en,fr --depth=deep
 /tackle:review 42 --post                    # además publica los hallazgos, lote a lote, tras una vista previa
 /tackle:review 42 --post-from=latest        # publica un archivo de revisión existente, sin nueva revisión
+/tackle:review 42 --verify                  # ¿se corrigieron los hallazgos? ¿alguna regresión?
 ```
 
 Revisa unidad por unidad y escribe cada hallazgo en `review-MR42-<pass>.en.md` **en cuanto se verifica**: el archivo crece mientras lo miras. Cada comprobación tiene un límite, así que un hallazgo dudoso no puede bloquear la ejecución. Cada nueva ejecución es una pasada numerada nueva; los hallazgos de la pasada anterior se vuelven a comprobar primero. → [Referencia](docs/commands/review.md)

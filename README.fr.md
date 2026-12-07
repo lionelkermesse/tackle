@@ -194,6 +194,7 @@ Applique chaque étape, exécute les lignes de build et les tests, coche un poin
 /tackle:review 42 --lang=en,fr --depth=deep
 /tackle:review 42 --post                    # publie aussi les constats, lot par lot, après un aperçu
 /tackle:review 42 --post-from=latest        # publie un fichier de revue existant, sans nouvelle revue
+/tackle:review 42 --verify                  # les remarques sont-elles corrigées ? une régression ?
 ```
 
 Relit unité par unité et écrit chaque constat dans `review-MR42-<pass>.en.md` **dès qu'il est vérifié** — le fichier grandit sous vos yeux. Chaque vérification est plafonnée, si bien qu'un constat douteux ne peut pas bloquer l'exécution. Chaque relance est une nouvelle passe numérotée ; les constats de la passe précédente sont revérifiés en premier. → [Référence](docs/commands/review.md)

@@ -1,7 +1,7 @@
 {
   "name": "tackle",
   "description": "From ticket to merged code with any AI coding agent and any model, frontier or local, on Jira, GitHub, GitLab, Azure DevOps, Linear, ClickUp or YouTrack: tickets lists what is assigned to you, spec writes the implementation guide, rework handles tickets sent back by QA, impl applies it, review checks the change, analyse audits an implementation, secaudit audits security.",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "author": {
     "name": "Lionel KEMINSE"
   },
@@ -12,7 +12,6 @@
     "tickets",
     "implementation-guide",
     "code-review",
-    "llm",
     "local-llm",
     "small-context",
     "jira",

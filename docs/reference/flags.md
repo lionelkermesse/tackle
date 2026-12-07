@@ -63,6 +63,7 @@ Every flag is optional. A command given only its target runs end to end with the
 | `--build` | off | Compile and run the touched modules' tests |
 | `--post[=inline\|summary]` | off | Post comments on the MR/PR, each batch after a preview and your yes |
 | `--post-from=<pass\|latest\|file>` | — | Post an existing review file without reviewing again |
+| `--verify[=<pass\|latest\|file>]` | — | Check that an earlier pass's findings are fixed and review the changes since for regressions |
 | `--fresh` | off | Ignore an unfinished checkpoint; start a new pass |
 
 ## `/tackle:analyse`

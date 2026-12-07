@@ -194,6 +194,7 @@ Setzt jeden Schritt um, führt die Build-Befehle und die Tests aus, hakt nach je
 /tackle:review 42 --lang=en,fr --depth=deep
 /tackle:review 42 --post                    # Befunde zusätzlich posten, Batch für Batch, nach einer Vorschau
 /tackle:review 42 --post-from=latest        # vorhandene Review-Datei posten, kein neues Review
+/tackle:review 42 --verify                  # wurden die Befunde behoben? eine Regression?
 ```
 
 Reviewt Einheit für Einheit und schreibt jeden Befund nach `review-MR42-<pass>.en.md`, **sobald er verifiziert ist** – die Datei wächst, während du zusiehst. Jede Prüfung hat ein Zeitlimit, sodass ein zweifelhafter Befund den Lauf nicht blockieren kann. Jeder erneute Lauf ist ein neuer, nummerierter Durchgang; die Befunde des vorherigen Durchgangs werden zuerst erneut geprüft. → [Referenz](docs/commands/review.md)

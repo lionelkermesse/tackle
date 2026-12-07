@@ -2,6 +2,11 @@
 
 All notable changes to tackle. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). The version lives in `.claude-plugin/plugin.json`.
 
+## [1.17.0] — 2026-12-07
+
+### Added
+- `review --verify[=<pass>]`: after the author pushed fixes, checks every finding of an earlier review pass (fixed, fixed differently, partly fixed, still open) with the new line as evidence, and reviews only what changed since for regressions — callers of changed code, lost behaviour, weakened tests. Ends with a verdict; works on rebased branches.
+
 ## [1.16.0] — 2026-12-01
 
 ### Added
@@ -91,6 +96,7 @@ All notable changes to tackle. The format follows [Keep a Changelog](https://kee
 ### Earlier
 - `spec`, `impl`, `review`, `analyse` and `secaudit` as one plugin; context-window aware inline-or-delegate planning; tracker adapters for Jira, GitHub, GitLab, Azure DevOps, Linear, ClickUp, YouTrack and local files; an installer for 19 agents; a security audit generalised to any stack against 155 controls.
 
+[1.17.0]: https://github.com/lionelkermesse/tackle/releases/tag/v1.17.0
 [1.16.0]: https://github.com/lionelkermesse/tackle/releases/tag/v1.16.0
 [1.15.0]: https://github.com/lionelkermesse/tackle/releases/tag/v1.15.0
 [1.14.0]: https://github.com/lionelkermesse/tackle/releases/tag/v1.14.0

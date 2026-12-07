@@ -27,7 +27,7 @@ tackle/
 │   ├── rework/SKILL.md             routes to spec with mode rework
 │   ├── tickets/SKILL.md            lists the tickets assigned to you
 │   ├── impl/SKILL.md
-│   ├── review/SKILL.md
+│   ├── review/SKILL.md · verify.md  verify.md is read only with --verify
 │   ├── analyse/SKILL.md
 │   └── secaudit/                   SKILL.md, GUIDE.md, checklist.md (155 controls),
 │                                   fix-templates.md, state.py, probe.sh, jwt_scan.py

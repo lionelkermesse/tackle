@@ -194,6 +194,7 @@ Applies every step, runs the build lines and the tests, ticks a checkpoint after
 /tackle:review 42 --lang=en,fr --depth=deep
 /tackle:review 42 --post                    # also post the findings, batch by batch, after a preview
 /tackle:review 42 --post-from=latest        # post an existing review file, no new review
+/tackle:review 42 --verify                  # were the findings fixed? any regression?
 ```
 
 Reviews unit by unit and writes each finding to `review-MR42-<pass>.en.md` **as soon as it is verified** — the file grows while you watch. Every check has a cap, so one doubtful finding cannot stall the run. Each re-run is a new numbered pass; the previous pass's findings are re-checked first. → [Reference](docs/commands/review.md)
